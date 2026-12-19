@@ -118,8 +118,40 @@
   .rose   { --main:#ff2e88; --light:#ff8fbf; --dark:#c91863; --ink:#ffffff; }
   .violet { --main:#8b3dff; --light:#bd8cff; --dark:#6522c4; --ink:#ffffff; }
   .cyan   { --main:#00c2e8; --light:#6fe6ff; --dark:#008fb8; --ink:#083344; }
+
+  /* ---------- Vue Dessins (galerie noir et blanc + Ma photo) ---------- */
+  #dessinsView{--ink:#141414;--muted:#55645a;--line:#cfe3d4;--violet:#8b3dff;--rose:#ff2e88}
+  #dessinsView .d-wrap{max-width:1120px;margin:0 auto;padding:24px 20px 64px}
+  #dessinsView .back-btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;margin-bottom:20px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  #dessinsView .d-title{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  #dessinsView .d-title .dot{color:var(--rose)}
+  #dessinsView .d-sub{margin:10px 0 20px;font-size:17px;color:var(--muted)}
+  #dessinsView .d-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  #dessinsView .d-row button,#dessinsView .d-row label{min-height:48px;padding:8px 18px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  #dessinsView .d-row.big button,#dessinsView .d-row.big label{flex:1;border-radius:12px}
+  #dessinsView .d-row button.active{background:var(--ink);color:#fff}
+  #dessinsView .d-row .chip.active{background:var(--violet);border-color:var(--violet)}
+  #dessinsView button:focus-visible,#dessinsView label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+  #dessinsView .d-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:14px}
+  #dessinsView .d-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;cursor:pointer;text-align:center;font:inherit;color:var(--ink)}
+  #dessinsView .d-card svg{width:100%;height:auto;display:block}
+  #dessinsView .d-card b{display:block;margin-top:6px;font-size:16px}
+  #dessinsView .d-big{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;max-width:520px;margin:0 auto 16px}
+  #dessinsView .d-big svg,#dessinsView .d-big canvas{width:100%;height:auto;display:block}
+  #dessinsView .d-empty{padding:40px 10px;text-align:center;font-weight:700;color:var(--muted)}
+  #dessinsView .d-range{display:flex;align-items:center;gap:12px;margin-bottom:16px;font-weight:800}
+  #dessinsView .d-range input{flex:1;height:44px;accent-color:var(--ink)}
+  #dessinsView .d-file input{position:absolute;width:1px;height:1px;opacity:0}
+  #dessinsView .d-note{font-size:14px;color:var(--muted)}
+  #dPrint{display:none}
+  @media print{
+    body.d-printing > *:not(#dPrint){display:none!important}
+    body.d-printing #dPrint{display:flex;flex-direction:column;align-items:center;justify-content:center;height:265mm;border:2px dashed #000;padding:12mm}
+    body.d-printing #dPrint svg,body.d-printing #dPrint img{width:100%;max-height:220mm;object-fit:contain}
+    body.d-printing #dPrint p{font:700 18pt Arial,sans-serif;margin:8mm 0 0}
+  }
   [hidden] { display: none !important; }
-  body.sudoku-open, body.ascii-open, body.graphes-open { overflow: auto; }
+  body.sudoku-open, body.ascii-open, body.graphes-open, body.dessins-open { overflow: auto; }
 
   /* ---------- Vue Sudoku (générateur intégré) ---------- */
   #sudokuView {
@@ -794,7 +826,7 @@
   /* ---------- Impression : seulement les feuilles ---------- */
   @media print {
     body { background: #fff; }
-    #homeView, #rain, #asciiView, #graphesView, #sudokuView .panel, #sudokuView .mobile-bar,
+    #homeView, #rain, #asciiView, #graphesView, #dessinsView, #sudokuView .panel, #sudokuView .mobile-bar,
     #sudokuView .sheet-label, #sudokuView .replace { display: none !important; }
     #sudokuView .layout { display: block; max-width: none; padding: 0; margin: 0; }
     #sudokuView .preview { display: block; }
@@ -949,6 +981,28 @@
     </div>
   </div>
 </section>
+<section id="dessinsView" hidden aria-label="Dessins noir et blanc">
+  <div class="d-wrap">
+    <button type="button" class="back-btn" id="backFromDessins">&larr;&nbsp; Dossiers</button>
+    <h1 class="d-title">Dessins<span class="dot">.</span></h1>
+    <p class="d-sub">Noir et blanc pur : à télécharger ou à imprimer.</p>
+    <div class="d-row big"><button type="button" id="dTabGal" class="active">Galerie</button><button type="button" id="dTabPhoto">Ma photo</button></div>
+    <div id="dGal"><div class="d-row" id="dChips"></div><div class="d-grid" id="dGrid"></div></div>
+    <div id="dDet" hidden>
+      <div class="d-row"><button type="button" id="dBackGal">&larr;&nbsp; Galerie</button></div>
+      <div class="d-big" id="dDetBig"></div>
+      <div class="d-row big"><button type="button" id="dPng">PNG</button><button type="button" id="dSvg">SVG</button><button type="button" id="dPrn">Imprimer</button></div>
+    </div>
+    <div id="dPhoto" hidden>
+      <div class="d-row big"><label class="d-file" for="dPick">Choisir une photo<input type="file" id="dPick" accept="image/*"></label></div>
+      <div class="d-big" id="dPhBig"><div class="d-empty">Aucune photo choisie</div></div>
+      <div class="d-range"><span>Seuil</span><input type="range" id="dSeuil" min="0" max="255" value="128" aria-label="Seuil"><span id="dSeuilVal">128</span></div>
+      <div class="d-row big"><button type="button" id="dInv">Inverser</button><button type="button" id="dDlPhoto">Télécharger</button><button type="button" id="dPrnPhoto">Imprimer</button></div>
+      <p class="d-note">La photo reste sur ton appareil : tout se fait dans le navigateur, rien n'est envoyé.</p>
+    </div>
+  </div>
+</section>
+<div id="dPrint"></div>
 <canvas id="rain"></canvas>
 
 <script>
@@ -1283,7 +1337,8 @@
   var folders = [
     { name: "Sudoku", color: "rose", target: "sudoku" },
     { name: "Art ASCII", color: "violet", target: "ascii" },
-    { name: "Graphes", color: "cyan", target: "graphes" }
+    { name: "Graphes", color: "cyan", target: "graphes" },
+    { name: "Dessins", color: "rose", target: "dessins" }
   ];
   var grid = document.getElementById("grid");
   var folderButtons = {};
@@ -1375,6 +1430,7 @@
   var sudokuView = document.getElementById("sudokuView");
   var asciiView = document.getElementById("asciiView");
   var graphesView = document.getElementById("graphesView");
+  var dessinsView = document.getElementById("dessinsView");
   var returnFocusTo = null;
   // Navigation directe, en mémoire : l'ouverture d'un dossier ne dépend
   // pas du changement de hash, qui peut être bloqué dans un affichage
@@ -1393,7 +1449,10 @@
     var sudoku = name === "sudoku";
     var ascii = name === "ascii";
     var graphes = name === "graphes";
-    homeView.hidden = sudoku || ascii || graphes;
+    var dessins = name === "dessins";
+    homeView.hidden = sudoku || ascii || graphes || dessins;
+    dessinsView.hidden = !dessins;
+    document.body.classList.toggle("dessins-open", dessins);
     sudokuView.hidden = !sudoku;
     asciiView.hidden = !ascii;
     graphesView.hidden = !graphes;
@@ -1410,6 +1469,9 @@
     } else if (graphes) {
       window.scrollTo(0, 0);
       document.getElementById("backFromGraphes").focus({ preventScroll: true });
+    } else if (dessins) {
+      window.scrollTo(0, 0);
+      document.getElementById("backFromDessins").focus({ preventScroll: true });
     } else if (returnFocusTo && folderButtons[returnFocusTo]) {
       folderButtons[returnFocusTo].focus({ preventScroll: true });
       returnFocusTo = null;
@@ -1425,6 +1487,10 @@
   });
   document.getElementById("backFromGraphes").addEventListener("click", function () {
     returnFocusTo = "graphes";
+    navigate("");
+  });
+  document.getElementById("backFromDessins").addEventListener("click", function () {
+    returnFocusTo = "dessins";
     navigate("");
   });
   addEventListener("hashchange", function () { showView(); });
@@ -1996,6 +2062,58 @@ M o h a a a
     document.getElementById("gHintBtn").addEventListener("click", hint);
 
     loadPuzzle();
+  })();
+</script>
+<script>
+  // Dessins : galerie noir et blanc dessinée en code + Ma photo (seuil binaire)
+  (function () {
+const $=id=>document.getElementById(id);
+const star=(cx,cy,r1,r2,n)=>{let p=[];for(let i=0;i<n*2;i++){const r=i%2?r2:r1,a=Math.PI*i/n-Math.PI/2;p.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1))}return `<polygon points="${p.join(' ')}"/>`};
+const rays=(cx,cy,r1,r2,n)=>{let s='';for(let i=0;i<n;i++){const a=2*Math.PI*i/n;s+=`<line x1="${cx+r1*Math.cos(a)}" y1="${cy+r1*Math.sin(a)}" x2="${cx+r2*Math.cos(a)}" y2="${cy+r2*Math.sin(a)}"/>`}return `<g stroke="#000" stroke-width="10" stroke-linecap="round">${s}</g>`};
+const W='#fff';
+const D=[
+ {n:"Lion",c:"Animaux",s:`${star(100,100,94,72,18)}<circle cx="100" cy="106" r="54" fill="${W}"/><circle cx="80" cy="94" r="8"/><circle cx="120" cy="94" r="8"/><polygon points="87,112 113,112 100,127"/><path d="M100 126 Q92 142 78 136 M100 126 Q108 142 122 136" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/>`},
+ {n:"Chat",c:"Animaux",s:`<path d="M142 172 Q192 160 176 108" stroke="#000" stroke-width="13" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="140" rx="50" ry="48"/><circle cx="100" cy="78" r="38"/><polygon points="66,60 70,20 96,46"/><polygon points="134,60 130,20 104,46"/><ellipse cx="86" cy="78" rx="8" ry="11" fill="${W}"/><ellipse cx="114" cy="78" rx="8" ry="11" fill="${W}"/><ellipse cx="86" cy="78" rx="2.5" ry="8"/><ellipse cx="114" cy="78" rx="2.5" ry="8"/><polygon points="95,94 105,94 100,101" fill="${W}"/>`},
+ {n:"Hibou",c:"Animaux",s:`<polygon points="52,60 58,16 86,48"/><polygon points="148,60 142,16 114,48"/><ellipse cx="100" cy="112" rx="60" ry="74"/><circle cx="76" cy="90" r="23" fill="${W}"/><circle cx="124" cy="90" r="23" fill="${W}"/><circle cx="76" cy="90" r="10"/><circle cx="124" cy="90" r="10"/><polygon points="91,110 109,110 100,130" fill="${W}"/><path d="M70 150 Q100 170 130 150" stroke="${W}" stroke-width="5" fill="none"/><rect x="25" y="184" width="150" height="9" rx="4"/>`},
+ {n:"Tour Eiffel",c:"Bâtiments",s:`<polygon points="97,8 103,8 109,60 119,108 154,192 122,192 100,150 78,192 46,192 81,108 91,60"/><rect x="74" y="104" width="52" height="9"/><rect x="86" y="56" width="28" height="7"/><path d="M84 192 Q100 158 116 192Z" fill="${W}"/>`},
+ {n:"Pyramides",c:"Bâtiments",s:`<circle cx="158" cy="42" r="18"/><polygon points="14,172 78,66 142,172"/><polygon points="104,172 148,98 192,172"/><path d="M78 66 L100 172" stroke="${W}" stroke-width="4"/><path d="M148 98 L160 172" stroke="${W}" stroke-width="4"/><rect x="0" y="172" width="200" height="8"/>`},
+ {n:"Big Ben",c:"Bâtiments",s:`<polygon points="100,4 84,44 116,44"/><rect x="80" y="44" width="40" height="146"/><circle cx="100" cy="72" r="16" fill="${W}"/><path d="M100 72 V61 M100 72 L109 76" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><g fill="${W}"><rect x="88" y="100" width="8" height="22"/><rect x="104" y="100" width="8" height="22"/><rect x="88" y="134" width="8" height="22"/><rect x="104" y="134" width="8" height="22"/></g><rect x="66" y="186" width="68" height="10"/>`},
+ {n:"France",c:"Pays",s:`<polygon points="96,14 122,26 150,34 176,52 168,78 160,96 166,116 176,134 160,158 132,164 116,176 86,182 60,172 56,142 46,112 24,92 12,72 40,64 60,54 76,38"/><polygon points="182,158 189,172 183,190 176,174"/>`},
+ {n:"Maroc",c:"Pays",s:`<polygon points="118,20 150,24 182,30 178,52 168,62 170,74 150,84 140,100 120,106 108,118 88,124 78,134 56,136 62,120 74,104 88,86 98,68 104,52 110,36"/><polygon points="56,136 78,134 78,150 62,150 62,188 22,188 28,170 40,152"/><path d="M56 136 L78 134" stroke="${W}" stroke-width="3" stroke-dasharray="5 4"/>`},
+ {n:"Japon",c:"Pays",s:`<polygon points="140,18 176,12 188,38 162,50 146,44"/><polygon points="146,56 152,76 132,100 112,120 82,140 60,152 48,146 70,130 100,108 120,84 134,60"/><polygon points="80,156 106,150 100,166 82,166"/><polygon points="38,156 58,152 62,176 46,188 34,170"/>`},
+ {n:"Cœur",c:"Mini",s:`<path d="M100 172 C18 112 38 36 100 74 C162 36 182 112 100 172Z"/>`},
+ {n:"Étoile",c:"Mini",s:star(100,106,88,36,5)},
+ {n:"Soleil",c:"Mini",s:`${rays(100,100,54,88,12)}<circle cx="100" cy="100" r="42"/>`},
+ {n:"Maison",c:"Mini",s:`<polygon points="34,98 100,36 166,98"/><rect x="52" y="96" width="96" height="84"/><rect x="88" y="132" width="24" height="48" fill="${W}"/><rect x="62" y="110" width="20" height="20" fill="${W}"/><rect x="118" y="110" width="20" height="20" fill="${W}"/>`},
+ {n:"Poisson",c:"Mini",s:`<ellipse cx="92" cy="100" rx="62" ry="36"/><polygon points="146,100 188,66 188,134"/><circle cx="62" cy="92" r="8" fill="${W}"/>`},
+ {n:"Champignon",c:"Mini",s:`<path d="M26 112 Q100 6 174 112Z"/><circle cx="76" cy="76" r="11" fill="${W}"/><circle cx="118" cy="64" r="9" fill="${W}"/><circle cx="140" cy="94" r="8" fill="${W}"/><rect x="80" y="112" width="40" height="64" rx="8" fill="${W}" stroke="#000" stroke-width="7"/>`},
+ {n:"Nuage",c:"Mini",s:`<circle cx="66" cy="114" r="32"/><circle cx="102" cy="94" r="40"/><circle cx="140" cy="114" r="30"/><rect x="66" y="112" width="74" height="34"/>`},
+ {n:"Fusée",c:"Mini",s:`<path d="M100 10 C130 40 132 100 124 150 H76 C68 100 70 40 100 10Z"/><circle cx="100" cy="72" r="14" fill="${W}"/><polygon points="76,120 48,166 78,152"/><polygon points="124,120 152,166 122,152"/><polygon points="88,152 112,152 100,190"/>`}
+];
+const CATS=["Tout","Animaux","Bâtiments","Pays","Mini"];
+const svgOf=(d,size)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${size?` width="${size}" height="${size}"`:''}><rect width="200" height="200" fill="#fff"/>${d.s}</svg>`;
+let cat="Tout",cur=null;
+function chipsR(){$('dChips').innerHTML=CATS.map(c=>`<button type="button" class="chip${c===cat?' active':''}" data-c="${c}">${c}</button>`).join('');$('dChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;chipsR();gridR()})}
+function gridR(){$('dGrid').innerHTML=D.filter(d=>cat==="Tout"||d.c===cat).map(d=>`<button type="button" class="d-card" data-n="${d.n}">${svgOf(d)}<b>${d.n}</b></button>`).join('');$('dGrid').querySelectorAll('.d-card').forEach(el=>el.onclick=()=>openDet(D.find(d=>d.n===el.dataset.n)))}
+function openDet(d){cur=d;$('dDetBig').innerHTML=svgOf(d);$('dGal').hidden=true;$('dDet').hidden=false;scrollTo(0,0)}
+$('dBackGal').onclick=()=>{$('dDet').hidden=true;$('dGal').hidden=false};
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase();
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+$('dSvg').onclick=()=>dl(new Blob([svgOf(cur,1000)],{type:'image/svg+xml'}),slug(cur.n)+'.svg');
+$('dPng').onclick=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=1200;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1200,1200);g.drawImage(img,0,0,1200,1200);c.toBlob(b=>dl(b,slug(cur.n)+'.png'),'image/png')};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgOf(cur,1200))};
+function printWith(h,t){$('dPrint').innerHTML=h+`<p>${t}</p>`;document.body.classList.add('d-printing');setTimeout(()=>window.print(),60)}
+addEventListener('afterprint',()=>document.body.classList.remove('d-printing'));
+$('dPrn').onclick=()=>printWith(svgOf(cur),cur.n);
+function tab(t){$('dTabGal').classList.toggle('active',t==='gal');$('dTabPhoto').classList.toggle('active',t==='photo');$('dPhoto').hidden=t!=='photo';$('dGal').hidden=t!=='gal';$('dDet').hidden=true}
+$('dTabGal').onclick=()=>tab('gal');$('dTabPhoto').onclick=()=>tab('photo');
+let lum=null,pw=0,ph=0,inv=false;const cv=document.createElement('canvas');
+$('dPick').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height));pw=Math.round(img.width*k);ph=Math.round(img.height*k);cv.width=pw;cv.height=ph;const g=cv.getContext('2d');g.drawImage(img,0,0,pw,ph);const d=g.getImageData(0,0,pw,ph).data;lum=new Uint8Array(pw*ph);for(let i=0;i<pw*ph;i++)lum[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];URL.revokeObjectURL(img.src);$('dPhBig').innerHTML='';$('dPhBig').appendChild(cv);apply()};img.src=URL.createObjectURL(f)};
+function apply(){if(!lum)return;const t=+$('dSeuil').value;$('dSeuilVal').textContent=t;const g=cv.getContext('2d'),id=g.createImageData(pw,ph),o=id.data;for(let i=0;i<pw*ph;i++){let v=lum[i]<t?0:255;if(inv)v=255-v;o[i*4]=o[i*4+1]=o[i*4+2]=v;o[i*4+3]=255}g.putImageData(id,0,0)}
+$('dSeuil').oninput=apply;
+$('dInv').onclick=()=>{inv=!inv;$('dInv').classList.toggle('active',inv);apply()};
+$('dDlPhoto').onclick=()=>{if(lum)cv.toBlob(b=>dl(b,'ma-photo-noir-blanc.png'),'image/png')};
+$('dPrnPhoto').onclick=()=>{if(lum)printWith(`<img src="${cv.toDataURL('image/png')}" alt="">`,'')};
+chipsR();gridR();
   })();
 </script>
 </body>
