@@ -1,0 +1,2002 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Mohaaa Dossiers</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #d5f0dc;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #homeView {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(18px, 4vw, 44px);
+    width: min(880px, 100%);
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .folder {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    position: relative;
+    aspect-ratio: 1.28;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .25s ease;
+  }
+  /* Le toucher doit atteindre le bouton lui-même, pas ses couches décoratives */
+  .folder > div { pointer-events: none; }
+  .folder:focus-visible { transform: translateY(-6px) rotate(-1deg); }
+  .folder:focus-visible { outline: 3px solid #2b1055; outline-offset: 6px; border-radius: 14px; }
+  .folder:active { transform: translateY(-2px) scale(.98); }
+
+  /* dos du dossier + onglet */
+  .back {
+    position: absolute;
+    left: 0; right: 0; top: 9%; bottom: 0;
+    border-radius: 6px 14px 14px 14px;
+    background: var(--dark);
+  }
+  .back::before {
+    content: "";
+    position: absolute;
+    left: 0; top: -11%;
+    width: 44%; height: 14%;
+    border-radius: 10px 14px 0 0;
+    background: var(--dark);
+  }
+  /* feuille qui dépasse */
+  .folder .sheet {
+    position: absolute;
+    left: 6%; right: 6%; top: 7%; bottom: 14%;
+    border-radius: 8px;
+    background: #fffdf6;
+    transition: transform .25s ease;
+  }
+  .folder:focus-visible .sheet { transform: translateY(-7%); }
+
+  /* face avant du dossier */
+  .front {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 82%;
+    border-radius: 12px 14px 14px 14px;
+    background: linear-gradient(155deg, var(--light), var(--main) 55%, var(--dark));
+    box-shadow: 0 14px 26px rgba(43, 16, 85, .18), inset 0 1px 0 rgba(255,255,255,.55);
+    display: grid;
+    place-items: center;
+    transform-origin: 50% 100%;
+    transition: transform .25s ease;
+  }
+  .folder:focus-visible .front { transform: perspective(600px) rotateX(-9deg); }
+  /* Effet d'ouverture au survol : souris uniquement. Sur écran tactile,
+     un :hover qui transforme l'élément fait que le premier toucher ne
+     fait qu'appliquer le survol sans déclencher le clic. */
+  @media (hover: hover) and (pointer: fine) {
+    .folder:hover { transform: translateY(-6px) rotate(-1deg); }
+    .folder:hover .sheet { transform: translateY(-7%); }
+    .folder:hover .front { transform: perspective(600px) rotateX(-9deg); }
+  }
+  .front span {
+    font-weight: 800;
+    font-size: clamp(15px, 2.6vw, 24px);
+    letter-spacing: .01em;
+    color: var(--ink);
+    text-shadow: 0 1px 0 rgba(255,255,255,.35);
+    padding: 0 8px;
+    text-align: center;
+  }
+
+  .rose   { --main:#ff2e88; --light:#ff8fbf; --dark:#c91863; --ink:#ffffff; }
+  .violet { --main:#8b3dff; --light:#bd8cff; --dark:#6522c4; --ink:#ffffff; }
+  .cyan   { --main:#00c2e8; --light:#6fe6ff; --dark:#008fb8; --ink:#083344; }
+  [hidden] { display: none !important; }
+  body.sudoku-open, body.ascii-open, body.graphes-open { overflow: auto; }
+
+  /* ---------- Vue Sudoku (générateur intégré) ---------- */
+  #sudokuView {
+    --bg: #d5f0dc;
+    --surface: #ffffff;
+    --ink: #141414;
+    --muted: #55645a;
+    --line: #d8e6db;
+    --seg-bg: #eef4ef;
+    --btn-ink: #ffffff;
+    --paper: #ffffff;
+    --paper-ink: #111111;
+  }
+  #sudokuView .sr-only {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+  #sudokuView .layout {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 28px;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 24px 20px 40px;
+        align-items: start;
+      }
+  #sudokuView .panel {
+        position: sticky;
+        top: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 22px 20px 20px;
+      }
+  #sudokuView .intro {
+        margin: 0 0 20px;
+        font-size: 21px;
+        line-height: 1.25;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+  #sudokuView .intro span { color: var(--muted); font-weight: 600; }
+  #sudokuView .field { border: 0; margin: 0 0 18px; padding: 0; }
+  #sudokuView .field legend, #sudokuView .field-label {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+        padding: 0;
+      }
+  #sudokuView .seg {
+        display: flex;
+        background: var(--seg-bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 3px;
+        gap: 3px;
+      }
+  #sudokuView .seg button {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 6px 2px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        font-family: inherit;
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--muted);
+        text-align: center;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+      }
+  #sudokuView .seg button.active {
+        background: var(--ink);
+        color: var(--btn-ink);
+        font-weight: 700;
+      }
+  #sudokuView .seg button:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+  #sudokuView .row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+  #sudokuView .stepper {
+        display: flex;
+        align-items: stretch;
+        background: var(--seg-bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 3px;
+        gap: 3px;
+      }
+  #sudokuView .stepper button {
+        width: 44px;
+        min-height: 44px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+      }
+  #sudokuView .stepper button:active { background: var(--line); }
+  #sudokuView .stepper button:disabled { opacity: 0.3; cursor: default; }
+  #sudokuView .stepper output {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        font-weight: 700;
+      }
+  #sudokuView .summary {
+        margin: 2px 0 16px;
+        font-size: 14.5px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+  #sudokuView .summary strong { color: var(--ink); }
+  #sudokuView .actions { display: grid; gap: 10px; }
+  #sudokuView .btn {
+        min-height: 52px;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1.5px solid var(--ink);
+        padding: 10px 14px;
+      }
+  #sudokuView .btn-primary { background: var(--ink); color: var(--btn-ink); }
+  #sudokuView .btn-ghost { background: transparent; color: var(--ink); }
+  #sudokuView .btn:active { transform: translateY(1px); }
+  #sudokuView .hint {
+        margin: 14px 0 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+  #sudokuView .preview { min-width: 0; }
+  #sudokuView .sheet-label {
+        max-width: 780px;
+        margin: 0 auto 8px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+  #sudokuView .sheet-label:not(:first-child) { margin-top: 28px; }
+  #sudokuView .sheet {
+        container-type: inline-size;
+        position: relative;
+        max-width: 780px;
+        margin: 0 auto;
+        aspect-ratio: 210 / 297;
+        background: var(--paper);
+        color: var(--paper-ink);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12), 0 18px 44px rgba(0,0,0,0.16);
+        padding: 4cqw;
+        display: grid;
+        gap: 2.8cqw;
+        align-content: center;
+        justify-items: center;
+      }
+  #sudokuView .sheet.per-1 { grid-template-columns: 1fr; --board: 79cqw; --num: 4.9cqw; --head: 2.6cqw; }
+  #sudokuView .sheet.per-4 { grid-template-columns: 1fr 1fr; --board: 41cqw; --num: 2.55cqw; --head: 1.8cqw; row-gap: 4cqw; }
+  #sudokuView .sheet.per-6 { grid-template-columns: 1fr 1fr; --board: 34.6cqw; --num: 2.15cqw; --head: 1.65cqw; }
+  #sudokuView .card {
+        position: relative;
+        border: 0.32cqw dashed #111;
+        width: calc(var(--board) + 3.6cqw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.8cqw;
+      }
+  #sudokuView .scissors {
+        position: absolute;
+        top: -1.15cqw;
+        left: 2.2cqw;
+        background: var(--paper);
+        padding: 0 0.7cqw;
+        font-size: 2cqw;
+        line-height: 1;
+        color: #111;
+      }
+  #sudokuView .sheet.per-1 .scissors { font-size: 2.6cqw; top: -1.5cqw; }
+  #sudokuView .card-head {
+        width: var(--board);
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2cqw;
+        margin-bottom: 1.4cqw;
+        font-size: var(--head);
+        line-height: 1.2;
+      }
+  #sudokuView .card-title { font-weight: 800; letter-spacing: 0.01em; white-space: nowrap; }
+  #sudokuView .card-meta { color: #555; font-weight: 600; white-space: nowrap; }
+  #sudokuView .board {
+        width: var(--board);
+        aspect-ratio: 1;
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        grid-template-rows: repeat(9, 1fr);
+        border: 0.55cqw solid #111;
+        background: #fff;
+      }
+  #sudokuView .sheet.per-1 .board { border-width: 0.45cqw; }
+  #sudokuView .cell {
+        display: grid;
+        place-items: center;
+        font-size: var(--num);
+        font-weight: 700;
+        line-height: 1;
+        border-right: 0.14cqw solid #b9b9b9;
+        border-bottom: 0.14cqw solid #b9b9b9;
+        font-variant-numeric: tabular-nums;
+      }
+  #sudokuView .cell.last-col { border-right: 0; }
+  #sudokuView .cell.last-row { border-bottom: 0; }
+  #sudokuView .cell.box-r { border-right: 0.38cqw solid #111; }
+  #sudokuView .cell.box-b { border-bottom: 0.38cqw solid #111; }
+  #sudokuView .cell.filled { font-weight: 500; color: #666; }
+  #sudokuView .replace {
+        position: absolute;
+        top: -16px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1.5px solid var(--ink);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 700;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        font-family: inherit;
+        z-index: 2;
+      }
+  #sudokuView .mobile-bar { display: none; }
+  @media (max-width: 880px) {
+    #sudokuView .layout { grid-template-columns: 1fr; gap: 20px; padding: 16px 14px 110px; }
+    #sudokuView .panel { position: static; }
+    #sudokuView .mobile-bar {
+          display: flex;
+          gap: 10px;
+          position: fixed;
+          left: 0; right: 0; bottom: 0;
+          z-index: 10;
+          padding: 10px 14px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          background: color-mix(in srgb, var(--bg) 88%, transparent);
+          backdrop-filter: blur(10px);
+          border-top: 1px solid var(--line);
+        }
+    #sudokuView .mobile-bar .btn { flex: 1; min-height: 52px; }
+  }
+  @page { size: A4; margin: 10mm; }
+  #sudokuView .back-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    margin-bottom: 16px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #sudokuView .back-btn:hover { background: var(--seg-bg); }
+  #sudokuView .back-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* ---------- Vue Art ASCII (galerie à copier) ---------- */
+  #asciiView {
+    --surface: #ffffff;
+    --ink: #141414;
+    --muted: #55645a;
+    --line: #cfe3d4;
+    --seg-bg: #eef4ef;
+    --violet: #8b3dff;
+    --rose: #ff2e88;
+  }
+  #asciiView .ascii-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 20px 64px;
+  }
+  #asciiView .back-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    margin-bottom: 20px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #asciiView .back-btn:hover { background: var(--seg-bg); }
+  #asciiView .back-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #asciiView .ascii-title {
+    margin: 0;
+    font-size: clamp(34px, 6vw, 52px);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  #asciiView .ascii-title .dot { color: var(--rose); }
+  #asciiView .ascii-sub {
+    margin: 10px 0 24px;
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--muted);
+    max-width: 560px;
+  }
+  #asciiView .ascii-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 26px;
+  }
+  #asciiView .ascii-tabs button {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  #asciiView .ascii-tabs button:hover { background: var(--seg-bg); }
+  #asciiView .ascii-tabs button.active {
+    background: var(--violet);
+    border-color: var(--violet);
+    color: #ffffff;
+  }
+  #asciiView .ascii-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #asciiView .ascii-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 18px;
+  }
+  #asciiView .ascii-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #asciiView .ascii-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  #asciiView .ascii-name { font-size: 16px; font-weight: 800; color: var(--ink); }
+  #asciiView .ascii-cat {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  #asciiView .ascii-art {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    background: #f6fbf7;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 12px;
+    min-height: 132px;
+  }
+  #asciiView .ascii-art pre {
+    margin: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: clamp(11px, 3.2vw, 14px);
+    line-height: 1.4;
+    color: var(--ink);
+    white-space: pre;
+  }
+  #asciiView .copy-btn {
+    min-height: 48px;
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    background: var(--ink);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  #asciiView .copy-btn:hover { background: var(--violet); border-color: var(--violet); }
+  #asciiView .copy-btn.copied { background: #1d7a4f; border-color: #1d7a4f; }
+  #asciiView .copy-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #asciiView .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* ---------- Vue Graphes (Euler / Hamilton, même style que Sudoku) ---------- */
+  #graphesView {
+    --surface: #ffffff;
+    --ink: #141414;
+    --muted: #55645a;
+    --line: #d8e6db;
+    --seg-bg: #eef4ef;
+    --rose: #ff2e88;
+  }
+  #graphesView .g-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 28px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    align-items: start;
+  }
+  #graphesView .g-panel {
+    position: sticky;
+    top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px 20px 20px;
+  }
+  #graphesView .back-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    margin-bottom: 16px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #graphesView .back-btn:hover { background: var(--seg-bg); }
+  #graphesView .back-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #graphesView .g-intro {
+    margin: 0 0 20px;
+    font-size: 21px;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  #graphesView .g-intro span { color: var(--muted); font-weight: 600; }
+  #graphesView .g-field { border: 0; margin: 0 0 18px; padding: 0; }
+  #graphesView .g-field legend {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding: 0;
+  }
+  #graphesView .g-seg {
+    display: flex;
+    background: var(--seg-bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 3px;
+  }
+  #graphesView .g-seg button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  #graphesView .g-seg button.active { background: var(--ink); color: #ffffff; font-weight: 700; }
+  #graphesView .g-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #graphesView .g-rule {
+    margin: 0 0 16px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  #graphesView .g-rule strong { color: var(--ink); }
+  #graphesView .g-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #graphesView .g-btn {
+    min-height: 52px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1.5px solid var(--ink);
+    padding: 10px 12px;
+    background: transparent;
+    color: var(--ink);
+  }
+  #graphesView .g-btn:active { transform: translateY(1px); }
+  #graphesView .g-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  #graphesView .g-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #graphesView .g-btn-wide { grid-column: 1 / -1; background: var(--ink); color: #ffffff; }
+  #graphesView .g-hint-note {
+    margin: 14px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  #graphesView .g-board-wrap { min-width: 0; }
+  #graphesView .g-sheet-label {
+    max-width: 680px;
+    margin: 0 auto 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #graphesView .g-card {
+    position: relative;
+    max-width: 680px;
+    margin: 0 auto;
+    background: #ffffff;
+    color: #111111;
+    border: 2px dashed #111111;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.10), 0 18px 44px rgba(0,0,0,0.14);
+    padding: clamp(14px, 3.5vw, 28px);
+  }
+  #graphesView .g-scissors {
+    position: absolute;
+    top: -13px;
+    left: 22px;
+    background: #d5f0dc;
+    padding: 0 7px;
+    font-size: 19px;
+    line-height: 1;
+    color: #111111;
+  }
+  #graphesView .g-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+  #graphesView .g-card-title { font-size: 19px; font-weight: 800; letter-spacing: 0.01em; }
+  #graphesView .g-card-meta { color: #555555; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  #graphesView .g-counter {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  #graphesView .g-counter .g-count-label { color: #555555; font-weight: 600; }
+  #graphesView .g-progress {
+    height: 8px;
+    border: 1.5px solid #111111;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    background: #ffffff;
+  }
+  #graphesView .g-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #111111;
+    transition: width 0.25s ease;
+  }
+  #graphesView .g-board {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #graphesView .g-edge { stroke: #c9c9c9; stroke-width: 1.1; stroke-linecap: round; }
+  #graphesView .g-edge-used { stroke: #9a9a9a; stroke-width: 2.1; stroke-linecap: round; }
+  #graphesView .g-edge-last { stroke: #111111; stroke-width: 2.6; stroke-linecap: round; }
+  #graphesView .g-edge-hint {
+    stroke: var(--rose);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 3.2 2.4;
+    animation: g-hint-dash 0.7s linear infinite;
+  }
+  @keyframes g-hint-dash { to { stroke-dashoffset: -5.6; } }
+  #graphesView .g-point { fill: #ffffff; stroke: #111111; stroke-width: 1.6; }
+  #graphesView .g-point-visited { fill: #111111; }
+  #graphesView .g-point-current { fill: #111111; stroke: #111111; }
+  #graphesView .g-ring-current { fill: none; stroke: #111111; stroke-width: 1.1; opacity: 0.45; }
+  #graphesView .g-ring-start { fill: none; stroke: #111111; stroke-width: 1.3; stroke-dasharray: 2.2 1.8; }
+  #graphesView .g-ring-hint { fill: none; stroke: var(--rose); stroke-width: 1.6; }
+  #graphesView .g-start-label {
+    font-family: inherit;
+    font-size: 4.4px;
+    font-weight: 800;
+    fill: #111111;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: #ffffff;
+    stroke-width: 1.4px;
+  }
+  #graphesView .g-hit { fill: transparent; cursor: pointer; outline: none; }
+  #graphesView .g-hit:focus-visible { fill: rgba(255, 46, 136, 0.14); }
+  #graphesView .g-message {
+    min-height: 28px;
+    margin: 12px 0 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    text-align: center;
+    color: #111111;
+  }
+  #graphesView .g-message.g-won { font-size: 22px; }
+  #graphesView .g-message.g-blocked { color: #b00020; }
+  @media (max-width: 880px) {
+    #graphesView .g-layout { grid-template-columns: 1fr; gap: 20px; padding: 16px 14px 48px; }
+    #graphesView .g-panel { position: static; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #graphesView .g-edge-hint { animation: none; }
+    #graphesView .g-progress-fill { transition: none; }
+  }
+
+  /* ---------- Impression : seulement les feuilles ---------- */
+  @media print {
+    body { background: #fff; }
+    #homeView, #rain, #asciiView, #graphesView, #sudokuView .panel, #sudokuView .mobile-bar,
+    #sudokuView .sheet-label, #sudokuView .replace { display: none !important; }
+    #sudokuView .layout { display: block; max-width: none; padding: 0; margin: 0; }
+    #sudokuView .preview { display: block; }
+    #sudokuView .sheet {
+      max-width: none; width: 100%; margin: 0; box-shadow: none;
+      break-after: page; page-break-after: always;
+    }
+    #sudokuView .sheet:last-child { break-after: auto; page-break-after: auto; }
+    #sudokuView * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main id="homeView">
+  <div class="grid" id="grid"></div>
+</main>
+<section id="sudokuView" hidden aria-label="Générateur de sudoku">
+<h1 class="sr-only">Générateur de sudoku à imprimer</h1>
+    <div class="layout">
+      <aside class="panel">
+        <button type="button" class="back-btn" id="backToFolders">&larr;&nbsp; Dossiers</button>
+        <p class="intro">Des grilles à imprimer, <span>noir et blanc, tirets pour découper.</span></p>
+
+        <fieldset class="field">
+          <legend>Difficulté</legend>
+          <div class="seg" id="segDifficulty" role="group" aria-label="Difficulté">
+            <button type="button" data-value="facile" class="active" aria-pressed="true">Facile</button>
+            <button type="button" data-value="moyen" aria-pressed="false">Moyen</button>
+            <button type="button" data-value="difficile" aria-pressed="false">Difficile</button>
+            <button type="button" data-value="expert" aria-pressed="false">Expert</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Grilles par page</legend>
+          <div class="seg" id="segPerPage" role="group" aria-label="Grilles par page">
+            <button type="button" data-value="1" aria-pressed="false">1 grande</button>
+            <button type="button" data-value="4" class="active" aria-pressed="true">4</button>
+            <button type="button" data-value="6" aria-pressed="false">6</button>
+          </div>
+        </fieldset>
+
+        <div class="row-2">
+          <div class="field">
+            <div class="field-label" id="pagesLabel">Pages</div>
+            <div class="stepper" role="group" aria-labelledby="pagesLabel">
+              <button type="button" id="pagesMinus" aria-label="Une page de moins">−</button>
+              <output id="pagesValue">1</output>
+              <button type="button" id="pagesPlus" aria-label="Une page de plus">+</button>
+            </div>
+          </div>
+          <fieldset class="field">
+            <legend>Solutions</legend>
+            <div class="seg" id="segSolutions" role="group" aria-label="Solutions">
+              <button type="button" data-value="oui" class="active" aria-pressed="true">Oui</button>
+              <button type="button" data-value="non" aria-pressed="false">Non</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <p class="summary" id="summary"></p>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="downloadBtn">Télécharger la feuille à imprimer</button>
+          <button type="button" class="btn btn-ghost" id="regenBtn">↻&nbsp; Nouvelles grilles</button>
+        </div>
+        <p class="hint" id="hint">
+          Chaque grille a une solution unique. Le bouton ↻ sur une grille la remplace
+          sans toucher aux autres. Télécharge la feuille, ouvre le fichier et
+          imprime-le : les tirets servent à découper chaque grille.
+        </p>
+      </aside>
+
+      <div class="preview" id="preview" aria-label="Aperçu des feuilles à imprimer"></div>
+    </div>
+
+    <div class="mobile-bar">
+      <button type="button" class="btn btn-ghost" id="regenBtnMobile">↻ Nouvelles</button>
+      <button type="button" class="btn btn-primary" id="downloadBtnMobile">Télécharger</button>
+    </div>
+</section>
+<section id="asciiView" hidden aria-label="Art ASCII">
+  <div class="ascii-wrap">
+    <button type="button" class="back-btn" id="backFromAscii">&larr;&nbsp; Dossiers</button>
+    <h1 class="ascii-title">Art ASCII<span class="dot">.</span></h1>
+    <p class="ascii-sub">Des trucs déjà faits : choisis, copie, colle où tu veux.</p>
+    <div class="ascii-tabs" id="asciiTabs" role="group" aria-label="Catégories">
+      <button type="button" data-cat="tout" class="active" aria-pressed="true">Tout</button>
+      <button type="button" data-cat="animaux" aria-pressed="false">Animaux</button>
+      <button type="button" data-cat="visages" aria-pressed="false">Visages</button>
+      <button type="button" data-cat="objets" aria-pressed="false">Objets</button>
+      <button type="button" data-cat="mohaaa" aria-pressed="false">Mohaaa</button>
+    </div>
+    <div class="ascii-grid" id="asciiGrid"></div>
+    <p class="sr-only" aria-live="polite" id="copyStatus"></p>
+  </div>
+</section>
+<section id="graphesView" hidden aria-label="Graphes, puzzles Euler et Hamilton">
+  <div class="g-layout">
+    <aside class="g-panel">
+      <button type="button" class="back-btn" id="backFromGraphes">&larr;&nbsp; Dossiers</button>
+      <p class="g-intro">Trace sans lever le crayon, <span>noir et blanc, départ imposé.</span></p>
+
+      <fieldset class="g-field">
+        <legend>Mode</legend>
+        <div class="g-seg" id="gSegMode" role="group" aria-label="Mode">
+          <button type="button" data-value="euler" class="active" aria-pressed="true">Euler</button>
+          <button type="button" data-value="hamilton" aria-pressed="false">Hamilton</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="g-field">
+        <legend>Niveau</legend>
+        <div class="g-seg" id="gSegLevel" role="group" aria-label="Niveau">
+          <button type="button" data-value="facile" class="active" aria-pressed="true">Facile</button>
+          <button type="button" data-value="moyen" aria-pressed="false">Moyen</button>
+          <button type="button" data-value="difficile" aria-pressed="false">Difficile</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="g-field">
+        <legend>Puzzle</legend>
+        <div class="g-seg" id="gSegPuzzle" role="group" aria-label="Puzzle"></div>
+      </fieldset>
+
+      <p class="g-rule" id="gRule"></p>
+
+      <div class="g-actions">
+        <button type="button" class="g-btn" id="gUndoBtn">Annuler</button>
+        <button type="button" class="g-btn" id="gRestartBtn">Recommencer</button>
+        <button type="button" class="g-btn g-btn-wide" id="gHintBtn">Indice</button>
+      </div>
+      <p class="g-hint-note">Touche les points un par un pour tracer. Toucher le point précédent annule le dernier coup. L'indice surligne en pointillés un trait qui mène encore à une solution.</p>
+    </aside>
+
+    <div class="g-board-wrap">
+      <p class="g-sheet-label" id="gSheetLabel"></p>
+      <div class="g-card">
+        <span class="g-scissors" aria-hidden="true">✂︎</span>
+        <div class="g-card-head">
+          <span class="g-card-title" id="gCardTitle"></span>
+          <span class="g-card-meta" id="gCardMeta"></span>
+        </div>
+        <div class="g-counter">
+          <span class="g-count-label" id="gCountLabel"></span>
+          <span id="gCountValue"></span>
+        </div>
+        <div class="g-progress" aria-hidden="true"><div class="g-progress-fill" id="gProgressFill"></div></div>
+        <svg class="g-board" id="gBoard" viewBox="0 0 100 100" role="group" aria-label="Zone de jeu, touche un point voisin pour tracer"></svg>
+        <p class="g-message" id="gMessage" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<canvas id="rain"></canvas>
+
+<script>
+  // Générateur de sudoku, initialisé à la première ouverture du dossier
+  var sudokuInited = false;
+  function initSudoku() {
+    if (sudokuInited) return;
+    sudokuInited = true;
+      "use strict";
+
+      /* ================= Sudoku engine =================
+         Full grid by randomized backtracking, then holes are dug
+         (in rotational symmetry) only while the puzzle keeps
+         exactly one solution, checked with an MRV solver. */
+
+      var LEVELS = {
+        facile:    { label: "Facile",    minClues: 38, maxClues: 42 },
+        moyen:     { label: "Moyen",     minClues: 30, maxClues: 34 },
+        difficile: { label: "Difficile", minClues: 25, maxClues: 28 },
+        expert:    { label: "Expert",    minClues: 22, maxClues: 25 }
+      };
+
+      function shuffle(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function boxOf(i) {
+        var r = (i / 9) | 0, c = i % 9;
+        return (((r / 3) | 0) * 3) + ((c / 3) | 0);
+      }
+
+      function generateFull() {
+        var g = new Array(81).fill(0);
+        var rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0);
+        function bt(pos) {
+          if (pos === 81) return true;
+          var r = (pos / 9) | 0, c = pos % 9, b = boxOf(pos);
+          var used = rows[r] | cols[c] | boxes[b];
+          var cand = shuffle([1,2,3,4,5,6,7,8,9].filter(function (n) { return !(used & (1 << n)); }));
+          for (var k = 0; k < cand.length; k++) {
+            var bit = 1 << cand[k];
+            g[pos] = cand[k]; rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
+            if (bt(pos + 1)) return true;
+            g[pos] = 0; rows[r] &= ~bit; cols[c] &= ~bit; boxes[b] &= ~bit;
+          }
+          return false;
+        }
+        bt(0);
+        return g;
+      }
+
+      function countSolutions(grid, limit) {
+        var rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0);
+        var empties = [];
+        for (var i = 0; i < 81; i++) {
+          var n = grid[i];
+          if (n) {
+            var bit = 1 << n;
+            rows[(i / 9) | 0] |= bit; cols[i % 9] |= bit; boxes[boxOf(i)] |= bit;
+          } else empties.push(i);
+        }
+        var count = 0;
+        function bt() {
+          if (count >= limit) return;
+          if (empties.length === 0) { count++; return; }
+          var bestIdx = -1, bestMask = 0, bestCnt = 10;
+          for (var k = 0; k < empties.length; k++) {
+            var i = empties[k];
+            var mask = ~(rows[(i / 9) | 0] | cols[i % 9] | boxes[boxOf(i)]) & 0x3FE;
+            var cnt = 0, m = mask;
+            while (m) { m &= m - 1; cnt++; }
+            if (cnt === 0) return;
+            if (cnt < bestCnt) { bestCnt = cnt; bestIdx = k; bestMask = mask; if (cnt === 1) break; }
+          }
+          var cell = empties[bestIdx];
+          var r = (cell / 9) | 0, c = cell % 9, b = boxOf(cell);
+          empties.splice(bestIdx, 1);
+          var mask2 = bestMask;
+          while (mask2) {
+            var bit2 = mask2 & -mask2; mask2 &= mask2 - 1;
+            rows[r] |= bit2; cols[c] |= bit2; boxes[b] |= bit2;
+            bt();
+            rows[r] &= ~bit2; cols[c] &= ~bit2; boxes[b] &= ~bit2;
+            if (count >= limit) break;
+          }
+          empties.splice(bestIdx, 0, cell);
+        }
+        bt();
+        return count;
+      }
+
+      function digPuzzle(target) {
+        var solution = generateFull();
+        var puzzle = solution.slice();
+        var clues = 81;
+        var pairs = [];
+        for (var i = 0; i < 40; i++) pairs.push([i, 80 - i]);
+        pairs.push([40]);
+        shuffle(pairs);
+        for (var p = 0; p < pairs.length; p++) {
+          var pair = pairs[p];
+          if (clues <= target) break;
+          if (clues - pair.length < target) continue;
+          var backup = pair.map(function (i) { return puzzle[i]; });
+          pair.forEach(function (i) { puzzle[i] = 0; });
+          if (countSolutions(puzzle, 2) !== 1) {
+            pair.forEach(function (i, k) { puzzle[i] = backup[k]; });
+          } else clues -= pair.length;
+        }
+        if (clues > target) {
+          var cells = shuffle(Array.from({ length: 81 }, function (_, i) { return i; })
+            .filter(function (i) { return puzzle[i]; }));
+          for (var s = 0; s < cells.length; s++) {
+            if (clues <= target) break;
+            var idx = cells[s], bak = puzzle[idx];
+            puzzle[idx] = 0;
+            if (countSolutions(puzzle, 2) !== 1) puzzle[idx] = bak;
+            else clues--;
+          }
+        }
+        return { puzzle: puzzle, solution: solution, clues: clues };
+      }
+
+      function makePuzzle(levelKey) {
+        var level = LEVELS[levelKey];
+        var target = level.minClues + Math.floor(Math.random() * (level.maxClues - level.minClues + 1));
+        var best = null;
+        for (var attempt = 0; attempt < 10; attempt++) {
+          var made = digPuzzle(target);
+          if (!best || made.clues < best.clues) best = made;
+          if (made.clues <= target + 1) break;
+        }
+        best.level = levelKey;
+        return best;
+      }
+
+      /* ================= State & rendering ================= */
+
+      var state = { difficulty: "facile", perPage: 4, pages: 1, solutions: true };
+      var puzzles = [];
+
+      function totalGrids() { return state.perPage * state.pages; }
+
+      function ensureCount() {
+        while (puzzles.length < totalGrids()) puzzles.push(makePuzzle(state.difficulty));
+        puzzles.length = totalGrids();
+      }
+
+      function boardHTML(p, showSolution) {
+        var html = '<div class="board" role="img" aria-label="Grille de sudoku">';
+        for (var i = 0; i < 81; i++) {
+          var r = (i / 9) | 0, c = i % 9;
+          var given = p.puzzle[i] !== 0;
+          var value = showSolution ? p.solution[i] : p.puzzle[i];
+          var cls = "cell";
+          if (c === 8) cls += " last-col"; else if (c === 2 || c === 5) cls += " box-r";
+          if (r === 8) cls += " last-row"; else if (r === 2 || r === 5) cls += " box-b";
+          if (showSolution && !given) cls += " filled";
+          html += '<div class="' + cls + '">' + (value || "") + "</div>";
+        }
+        return html + "</div>";
+      }
+
+      function cardHTML(p, index, showSolution, withReplace) {
+        var title = showSolution
+          ? "Solution n°" + (index + 1)
+          : "Sudoku n°" + (index + 1) + " — " + LEVELS[p.level].label;
+        var meta = showSolution ? LEVELS[p.level].label : p.clues + " indices";
+        var html = '<section class="card">';
+        html += '<span class="scissors" aria-hidden="true">✂︎</span>';
+        if (withReplace) {
+          html += '<button type="button" class="replace" data-replace="' + index +
+                  '" title="Remplacer cette grille" aria-label="Remplacer la grille ' + (index + 1) + '">↻</button>';
+        }
+        html += '<div class="card-head"><span class="card-title">' + title +
+                '</span><span class="card-meta">' + meta + "</span></div>";
+        html += boardHTML(p, showSolution);
+        return html + "</section>";
+      }
+
+      function sheetsHTML(withReplace) {
+        var html = "";
+        var page, start, i;
+        for (page = 0; page < state.pages; page++) {
+          start = page * state.perPage;
+          html += '<p class="sheet-label">Page ' + (page + 1) + " — " +
+                  LEVELS[state.difficulty].label + "</p>";
+          html += '<div class="sheet per-' + state.perPage + '">';
+          for (i = 0; i < state.perPage; i++) {
+            html += cardHTML(puzzles[start + i], start + i, false, withReplace);
+          }
+          html += "</div>";
+        }
+        if (state.solutions) {
+          for (page = 0; page < state.pages; page++) {
+            start = page * state.perPage;
+            html += '<p class="sheet-label">Solutions — page ' + (page + 1) + "</p>";
+            html += '<div class="sheet per-' + state.perPage + '">';
+            for (i = 0; i < state.perPage; i++) {
+              html += cardHTML(puzzles[start + i], start + i, true, false);
+            }
+            html += "</div>";
+          }
+        }
+        return html;
+      }
+
+      var preview = document.getElementById("preview");
+      var summary = document.getElementById("summary");
+
+      function render() {
+        ensureCount();
+        preview.innerHTML = sheetsHTML(true);
+        var total = totalGrids();
+        var sheets = state.pages * (state.solutions ? 2 : 1);
+        summary.innerHTML =
+          "<strong>" + total + (total > 1 ? " grilles" : " grille") + " " +
+          LEVELS[state.difficulty].label.toLowerCase() + "</strong> · " +
+          sheets + (sheets > 1 ? " feuilles" : " feuille") + " à imprimer" +
+          (state.solutions ? ", solutions à la fin." : ", sans solutions.");
+        document.getElementById("pagesValue").textContent = state.pages;
+        document.getElementById("pagesMinus").disabled = state.pages <= 1;
+        document.getElementById("pagesPlus").disabled = state.pages >= 5;
+      }
+
+      function regenerateAll() {
+        puzzles = [];
+        render();
+      }
+
+      /* ================= Controls ================= */
+
+      function onSeg(id, handler) {
+        var seg = document.getElementById(id);
+        seg.addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-value]");
+          if (!btn) return;
+          seg.querySelectorAll("button").forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          handler(btn.getAttribute("data-value"));
+        });
+      }
+      onSeg("segDifficulty", function (v) { state.difficulty = v; regenerateAll(); });
+      onSeg("segPerPage", function (v) { state.perPage = parseInt(v, 10); render(); });
+      onSeg("segSolutions", function (v) { state.solutions = v === "oui"; render(); });
+
+      document.getElementById("pagesMinus").addEventListener("click", function () {
+        if (state.pages > 1) { state.pages--; render(); }
+      });
+      document.getElementById("pagesPlus").addEventListener("click", function () {
+        if (state.pages < 5) { state.pages++; render(); }
+      });
+
+      preview.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-replace]");
+        if (!btn) return;
+        var idx = parseInt(btn.getAttribute("data-replace"), 10);
+        puzzles[idx] = makePuzzle(state.difficulty);
+        render();
+      });
+
+      document.getElementById("regenBtn").addEventListener("click", regenerateAll);
+      document.getElementById("regenBtnMobile").addEventListener("click", regenerateAll);
+
+      /* ================= Download a printable file ================= */
+
+      var PRINT_CSS = [
+        "*{box-sizing:border-box}",
+        "body{margin:0;background:#e9e9e6;font-family:Arial,Helvetica,sans-serif;color:#111}",
+        ".bar{max-width:780px;margin:18px auto;padding:0 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}",
+        ".bar p{margin:0;font-weight:700}",
+        ".bar .how{font-weight:500;color:#444;text-align:right;font-size:14px;line-height:1.4}",
+        ".sheet-label{display:none}",
+        ".sheet{container-type:inline-size;position:relative;max-width:780px;margin:0 auto 26px;aspect-ratio:210/297;background:#fff;color:#111;box-shadow:0 10px 34px rgba(0,0,0,.18);padding:4cqw;display:grid;gap:2.8cqw;align-content:center;justify-items:center}",
+        ".sheet.per-1{grid-template-columns:1fr;--board:79cqw;--num:4.9cqw;--head:2.6cqw}",
+        ".sheet.per-4{grid-template-columns:1fr 1fr;--board:41cqw;--num:2.55cqw;--head:1.8cqw;row-gap:4cqw}",
+        ".sheet.per-6{grid-template-columns:1fr 1fr;--board:34.6cqw;--num:2.15cqw;--head:1.65cqw}",
+        ".card{position:relative;border:.32cqw dashed #111;width:calc(var(--board) + 3.6cqw);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.8cqw}",
+        ".scissors{position:absolute;top:-1.15cqw;left:2.2cqw;background:#fff;padding:0 .7cqw;font-size:2cqw;line-height:1}",
+        ".sheet.per-1 .scissors{font-size:2.6cqw;top:-1.5cqw}",
+        ".card-head{width:var(--board);display:flex;justify-content:space-between;align-items:baseline;gap:2cqw;margin-bottom:1.4cqw;font-size:var(--head);line-height:1.2}",
+        ".card-title{font-weight:800;white-space:nowrap}",
+        ".card-meta{color:#555;font-weight:600;white-space:nowrap}",
+        ".board{width:var(--board);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:.55cqw solid #111;background:#fff}",
+        ".sheet.per-1 .board{border-width:.45cqw}",
+        ".cell{display:grid;place-items:center;font-size:var(--num);font-weight:700;line-height:1;border-right:.14cqw solid #b9b9b9;border-bottom:.14cqw solid #b9b9b9}",
+        ".cell.last-col{border-right:0}.cell.last-row{border-bottom:0}",
+        ".cell.box-r{border-right:.38cqw solid #111}.cell.box-b{border-bottom:.38cqw solid #111}",
+        ".cell.filled{font-weight:500;color:#666}",
+        "@page{size:A4;margin:10mm}",
+        "@media print{body{background:#fff}.bar{display:none}.sheet{max-width:none;width:100%;margin:0;box-shadow:none;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"
+      ].join("\n");
+
+      function downloadSheet() {
+        var total = totalGrids();
+        var title = "Sudoku " + LEVELS[state.difficulty].label + " — " + total +
+                    (total > 1 ? " grilles" : " grille");
+        var doc = "<!doctype html>\n<html lang=\"fr\">\n<head>\n<meta charset=\"utf-8\">\n" +
+          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
+          "<title>" + title + "</title>\n<style>\n" + PRINT_CSS + "\n</style>\n</head>\n<body>\n" +
+          "<div class=\"bar\"><p>" + title + "</p>" +
+          "<p class=\"how\">Pour imprimer : menu du navigateur → Imprimer " +
+          "(sur téléphone : Partager → Imprimer).</p></div>\n" +
+          sheetsHTML(false) +
+          "\n</body>\n</html>";
+        var blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "sudoku-" + state.difficulty + "-" + total + "-grilles.html";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+      document.getElementById("downloadBtn").addEventListener("click", downloadSheet);
+      document.getElementById("downloadBtnMobile").addEventListener("click", downloadSheet);
+
+      render();
+    
+  }
+</script>
+<script>
+  // Dossiers : Sudoku et Art ASCII ouvrent leurs vues intégrées, les autres attendent leurs projets
+  var folders = [
+    { name: "Sudoku", color: "rose", target: "sudoku" },
+    { name: "Art ASCII", color: "violet", target: "ascii" },
+    { name: "Graphes", color: "cyan", target: "graphes" }
+  ];
+  var grid = document.getElementById("grid");
+  var folderButtons = {};
+  folders.forEach(function (f) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "folder " + f.color;
+    b.setAttribute("aria-label", f.name);
+    b.innerHTML = '<div class="back"></div><div class="sheet"></div>' +
+                  '<div class="front"><span>' + f.name + '</span></div>';
+    if (f.target) {
+      folderButtons[f.target] = b;
+      b.addEventListener("click", function () { navigate(f.target); });
+    }
+    grid.appendChild(b);
+  });
+
+  // Pluie de "Mohaaa" quand la souris / le doigt bouge
+  var canvas = document.getElementById("rain");
+  var ctx = canvas.getContext("2d");
+  var drops = [];
+  var palette = ["#ff2e88", "#8b3dff", "#00a8cc"];
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var running = false;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = innerWidth * dpr;
+    canvas.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  function spawn(x, y, n) {
+    if (reduced) return;
+    for (var i = 0; i < n && drops.length < 130; i++) {
+      drops.push({
+        x: x + (Math.random() - .5) * 70,
+        y: y + (Math.random() - .5) * 16,
+        vy: 1.6 + Math.random() * 2.6,
+        vx: (Math.random() - .5) * .7,
+        size: 13 + Math.random() * 17,
+        rot: (Math.random() - .5) * .55,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        alpha: .95
+      });
+    }
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    drops = drops.filter(function (d) { return d.y < innerHeight + 40 && d.alpha > 0; });
+    drops.forEach(function (d) {
+      d.y += d.vy; d.x += d.vx; d.rot += .004;
+      if (d.y > innerHeight - 130) d.alpha -= .022;
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      ctx.globalAlpha = Math.max(d.alpha, 0);
+      ctx.fillStyle = d.color;
+      ctx.font = "800 " + d.size + "px 'Avenir Next','Segoe UI',system-ui,sans-serif";
+      ctx.fillText("Mohaaa", 0, 0);
+      ctx.restore();
+    });
+    if (drops.length) requestAnimationFrame(tick);
+    else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+
+  var lastX = -999, lastY = -999, lastT = 0;
+  addEventListener("pointermove", function (e) {
+    var now = performance.now();
+    var dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+    if (dist > 34 && now - lastT > 45) {
+      lastX = e.clientX; lastY = e.clientY; lastT = now;
+      spawn(e.clientX, e.clientY, 2);
+    }
+  });
+  addEventListener("pointerdown", function (e) { spawn(e.clientX, e.clientY, 12); });
+
+  // Petite averse au chargement, pour voir l'effet sans souris
+  for (var i = 0; i < 10; i++) {
+    spawn(Math.random() * innerWidth, -20 - Math.random() * 160, 1);
+  }
+
+  // Bascule dossiers <-> vues intégrées (liens directs : #sudoku, #ascii, #graphes)
+  var homeView = document.getElementById("homeView");
+  var sudokuView = document.getElementById("sudokuView");
+  var asciiView = document.getElementById("asciiView");
+  var graphesView = document.getElementById("graphesView");
+  var returnFocusTo = null;
+  // Navigation directe, en mémoire : l'ouverture d'un dossier ne dépend
+  // pas du changement de hash, qui peut être bloqué dans un affichage
+  // intégré (iframe / webview). Le hash n'est qu'un reflet, en bonus,
+  // pour les liens directs #sudoku / #ascii / #graphes.
+  function navigate(name) {
+    showView(name);
+    try {
+      history.pushState(null, "", name ? "#" + name : "#");
+    } catch (e) { /* affichage intégré : on reste sur la vue déjà montrée */ }
+  }
+  function showView(name) {
+    if (typeof name !== "string") {
+      name = location.hash.replace(/^#/, "");
+    }
+    var sudoku = name === "sudoku";
+    var ascii = name === "ascii";
+    var graphes = name === "graphes";
+    homeView.hidden = sudoku || ascii || graphes;
+    sudokuView.hidden = !sudoku;
+    asciiView.hidden = !ascii;
+    graphesView.hidden = !graphes;
+    document.body.classList.toggle("sudoku-open", sudoku);
+    document.body.classList.toggle("ascii-open", ascii);
+    document.body.classList.toggle("graphes-open", graphes);
+    if (sudoku) {
+      initSudoku();
+      window.scrollTo(0, 0);
+      document.getElementById("backToFolders").focus({ preventScroll: true });
+    } else if (ascii) {
+      window.scrollTo(0, 0);
+      document.getElementById("backFromAscii").focus({ preventScroll: true });
+    } else if (graphes) {
+      window.scrollTo(0, 0);
+      document.getElementById("backFromGraphes").focus({ preventScroll: true });
+    } else if (returnFocusTo && folderButtons[returnFocusTo]) {
+      folderButtons[returnFocusTo].focus({ preventScroll: true });
+      returnFocusTo = null;
+    }
+  }
+  document.getElementById("backToFolders").addEventListener("click", function () {
+    returnFocusTo = "sudoku";
+    navigate("");
+  });
+  document.getElementById("backFromAscii").addEventListener("click", function () {
+    returnFocusTo = "ascii";
+    navigate("");
+  });
+  document.getElementById("backFromGraphes").addEventListener("click", function () {
+    returnFocusTo = "graphes";
+    navigate("");
+  });
+  addEventListener("hashchange", function () { showView(); });
+  addEventListener("popstate", function () { showView(); });
+  showView();
+</script>
+<script>
+  // Galerie Art ASCII : des trucs déjà faits, à copier-coller
+  (function () {
+    "use strict";
+    var CATS = { animaux: "Animaux", visages: "Visages", objets: "Objets", mohaaa: "Mohaaa" };
+    var ARTS = [
+      // Animaux
+      { cat: "animaux", name: "Chat", art: String.raw` /\_/\
+( o.o )
+ > ^ <` },
+      { cat: "animaux", name: "Chien", art: String.raw` /^ ^\
+/ 0 0 \
+V\ Y /V
+ / - \
+/    |
+V__) ||` },
+      { cat: "animaux", name: "Lapin", art: String.raw`(\(\
+( -.-)
+o_(")(")` },
+      { cat: "animaux", name: "Hibou", art: String.raw` ,_,
+(O,O)
+(   )
+-"-"-` },
+      { cat: "animaux", name: "Poisson", art: String.raw`   __
+><(((o>` },
+      { cat: "animaux", name: "Papillon", art: String.raw`|\  /|
+| \/ |
+| /\ |
+|/  \|` },
+      { cat: "animaux", name: "Ours", art: "ʕ •ᴥ•ʔ" },
+      { cat: "animaux", name: "Pingouin", art: String.raw`  __
+ (o o)
+ / V \
+/(   )\
+ ^^ ^^` },
+
+      // Visages / émotions
+      { cat: "visages", name: "Joie", art: "( ^‿^ )" },
+      { cat: "visages", name: "Clin d'œil", art: "( ^_~ )" },
+      { cat: "visages", name: "Surpris", art: "( O_O )" },
+      { cat: "visages", name: "Cool", art: "(⌐■_■)" },
+      { cat: "visages", name: "Amoureux", art: "(♥‿♥)" },
+      { cat: "visages", name: "Triste", art: "(╥_╥)" },
+      { cat: "visages", name: "Danse", art: "<( ^_^ )>" },
+      { cat: "visages", name: "Je sais pas", art: String.raw`¯\_(ツ)_/¯` },
+
+      // Objets
+      { cat: "objets", name: "Café", art: String.raw`   ( (
+    ) )
+  ┌─────┐
+  │     ├╮
+  │     ││
+  └─────┘` },
+      { cat: "objets", name: "Fusée", art: String.raw`   /\
+  /  \
+ |    |
+ |_  _|
+  |\/|
+  /__\
+  ^  ^` },
+      { cat: "objets", name: "Étoile", art: String.raw`    *
+   ***
+  *****
+   ***
+  *   *` },
+      { cat: "objets", name: "Maison", art: String.raw`    /\
+   /  \
+  /____\
+  | [] |
+  |  __|
+  |_|__|` },
+      { cat: "objets", name: "Voiture", art: String.raw`    ____
+ __/  |_ \_
+|  _     _  |
+'-(_)---(_)-'` },
+      { cat: "objets", name: "Arbre", art: String.raw`    /\
+   /  \
+  /    \
+ /______\
+    ||
+    ||` },
+      { cat: "objets", name: "Couronne", art: String.raw`\  |  /
+ \ | /
+┌─────┐
+│ ♦ ♦ │
+└─────┘` },
+      { cat: "objets", name: "Fleur", art: String.raw`   _ _
+ _(   )_
+(_  ♥  _)
+  (_ _)
+    |
+  \ | /
+   \|/` },
+
+      // Mohaaa
+      { cat: "mohaaa", name: "Bannière blocs", art: String.raw`█▄ ▄█ █▀█ █ █ ▄▀█ ▄▀█ ▄▀█
+█ ▀ █ █▄█ █▀█ █▀█ █▀█ █▀█` },
+      { cat: "mohaaa", name: "Bannière contour", art: String.raw`╔╦╗╔═╗╦ ╦╔═╗╔═╗╔═╗
+║║║║ ║╠═╣╠═╣╠═╣╠═╣
+╩ ╩╚═╝╩ ╩╩ ╩╩ ╩╩ ╩` },
+      { cat: "mohaaa", name: "Pluie de Mohaaa", art: String.raw`M o h a a a
+  M o h a a a
+M o h a a a
+  M o h a a a` },
+      { cat: "mohaaa", name: "Cœur Mohaaa", art: String.raw`  __   __
+ /  \_/  \
+ \ Mohaaa /
+  \     /
+   \   /
+    \_/` },
+      { cat: "mohaaa", name: "Dossier Mohaaa", art: String.raw`  ╭───╮
+╭─┴───┴───╮
+│  Mohaaa  │
+╰──────────╯` },
+      { cat: "mohaaa", name: "Étoiles", art: String.raw`✦ .  Mohaaa  . ✦
+ . ✦        ✦ .` },
+      { cat: "mohaaa", name: "Signature", art: String.raw`~ Mohaaa ~
+  ‾‾‾‾‾‾` },
+      { cat: "mohaaa", name: "Vague", art: String.raw`≈≈ Mohaaa ≈≈
+ ≈≈≈≈≈≈≈≈≈≈` }
+    ];
+
+    var gridEl = document.getElementById("asciiGrid");
+    var tabsEl = document.getElementById("asciiTabs");
+    var statusEl = document.getElementById("copyStatus");
+
+    function render(cat) {
+      gridEl.innerHTML = "";
+      ARTS.forEach(function (item) {
+        if (cat !== "tout" && item.cat !== cat) return;
+        var card = document.createElement("article");
+        card.className = "ascii-card";
+
+        var head = document.createElement("div");
+        head.className = "ascii-card-head";
+        var name = document.createElement("span");
+        name.className = "ascii-name";
+        name.textContent = item.name;
+        var catEl = document.createElement("span");
+        catEl.className = "ascii-cat";
+        catEl.textContent = CATS[item.cat];
+        head.appendChild(name);
+        head.appendChild(catEl);
+
+        var artBox = document.createElement("div");
+        artBox.className = "ascii-art";
+        var pre = document.createElement("pre");
+        pre.textContent = item.art;
+        artBox.appendChild(pre);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-btn";
+        btn.textContent = "Copier";
+        btn.setAttribute("aria-label", "Copier l'art ASCII " + item.name);
+        btn.addEventListener("click", function () { copyArt(item, btn); });
+
+        card.appendChild(head);
+        card.appendChild(artBox);
+        card.appendChild(btn);
+        gridEl.appendChild(card);
+      });
+    }
+
+    function feedback(item, btn, ok) {
+      btn.textContent = ok ? "Copié ✓" : "Copie impossible";
+      btn.classList.toggle("copied", ok);
+      statusEl.textContent = ok ? item.name + " copié." : "La copie a échoué.";
+      setTimeout(function () {
+        btn.textContent = "Copier";
+        btn.classList.remove("copied");
+      }, 1600);
+    }
+
+    function copyArt(item, btn) {
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = item.art;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        ta.remove();
+        feedback(item, btn, ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(item.art).then(
+          function () { feedback(item, btn, true); },
+          fallback
+        );
+      } else {
+        fallback();
+      }
+    }
+
+    tabsEl.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-cat]");
+      if (!btn) return;
+      tabsEl.querySelectorAll("button").forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      render(btn.getAttribute("data-cat"));
+    });
+
+    render("tout");
+  })();
+</script>
+<script>
+  // Graphes : 12 puzzles Euler / Hamilton (données corrigées, départ imposé partout)
+  (function () {
+    "use strict";
+    var PUZZLES = [{"id":"euler-facile-1","type":"euler","level":"facile","theme":"maison","points":[["A",20,80],["B",80,80],["C",80,40],["D",20,40],["E",50,10]],"edges":[["A","B"],["B","C"],["C","D"],["D","A"],["D","E"],["E","C"],["D","B"]],"start":"B"},{"id":"euler-facile-2","type":"euler","level":"facile","theme":"poisson","points":[["A",15,50],["B",40,25],["C",70,25],["D",85,50],["E",70,75],["F",40,75]],"edges":[["A","B"],["B","C"],["C","D"],["D","E"],["E","F"],["F","A"],["B","F"],["C","E"],["B","E"]],"start":"C"},{"id":"euler-moyen-1","type":"euler","level":"moyen","theme":"plan de musée","points":[["A",15,25],["B",38,25],["C",61,25],["D",84,25],["E",15,75],["F",38,75],["G",61,75],["H",84,75]],"edges":[["A","B"],["B","C"],["C","D"],["D","H"],["H","G"],["G","F"],["F","E"],["E","A"],["B","F"],["C","G"],["B","G"]],"start":"C"},{"id":"euler-moyen-2","type":"euler","level":"moyen","theme":"couronne","points":[["A",51,8],["F",58,52],["B",92,53],["G",38,60],["C",74,83],["H",41,81],["D",18,92],["I",19,34],["E",8,18],["J",44,25]],"edges":[["A","B"],["F","G"],["B","C"],["G","H"],["C","D"],["H","I"],["D","E"],["I","J"],["E","A"],["J","F"],["A","F"],["C","H"],["A","C"]],"start":"F"},{"id":"euler-difficile-1","type":"euler","level":"difficile","theme":"plan de musée 4x4","points":[["P1",12,12],["P2",37,12],["P3",62,12],["P4",87,12],["P5",12,37],["P6",37,37],["P7",62,37],["P8",87,37],["P9",12,62],["P10",37,62],["P11",62,62],["P12",87,62],["P13",12,87],["P14",37,87],["P15",62,87],["P16",87,87]],"edges":[["P1","P2"],["P2","P3"],["P3","P4"],["P4","P8"],["P8","P12"],["P12","P16"],["P16","P15"],["P15","P14"],["P14","P13"],["P13","P9"],["P9","P5"],["P5","P1"],["P6","P7"],["P7","P11"],["P11","P10"],["P10","P6"],["P2","P6"],["P3","P7"],["P14","P10"],["P15","P11"],["P5","P6"],["P9","P10"],["P8","P7"],["P12","P11"],["P2","P5"],["P3","P8"],["P14","P9"],["P15","P12"]],"start":"P1"},{"id":"euler-difficile-2","type":"euler","level":"difficile","theme":"rosace","points":[["A1",50,10],["B1",50,30],["A2",81,25],["B2",66,38],["A3",89,59],["B3",69,54],["A4",67,86],["B4",59,68],["A5",33,86],["B5",41,68],["A6",11,59],["B6",31,54],["A7",19,25],["B7",34,38]],"edges":[["A1","A2"],["B1","B2"],["A2","A3"],["B2","B3"],["A3","A4"],["B3","B4"],["A4","A5"],["B4","B5"],["A5","A6"],["B5","B6"],["A6","A7"],["B6","B7"],["A7","A1"],["B7","B1"],["A1","B1"],["A3","B3"],["A5","B5"],["A1","A3"],["B1","B3"]],"start":"A5"},{"id":"hamilton-facile-1","type":"hamilton","level":"facile","theme":"maison","points":[["A",20,80],["B",80,80],["C",80,40],["D",20,40],["E",50,10],["F",50,60]],"edges":[["A","B"],["B","C"],["C","D"],["D","A"],["D","E"],["E","C"],["A","F"],["F","C"],["F","B"]],"start":"A"},{"id":"hamilton-facile-2","type":"hamilton","level":"facile","theme":"hexagone","points":[["A",50,12],["B",83,31],["C",83,69],["D",50,88],["E",17,69],["F",17,31]],"edges":[["A","B"],["B","C"],["C","D"],["D","E"],["E","F"],["F","A"],["A","D"],["A","C"],["A","E"]],"start":"A"},{"id":"hamilton-moyen-1","type":"hamilton","level":"moyen","theme":"grille musée","points":[["P1",15,15],["P2",50,15],["P3",85,15],["P4",15,50],["P5",50,50],["P6",85,50],["P7",15,85],["P8",50,85],["P9",85,85]],"edges":[["P1","P2"],["P1","P4"],["P2","P3"],["P2","P5"],["P3","P6"],["P4","P5"],["P4","P7"],["P5","P6"],["P5","P8"],["P6","P9"],["P7","P8"],["P8","P9"],["P1","P5"],["P5","P9"],["P3","P5"]],"start":"P1"},{"id":"hamilton-moyen-2","type":"hamilton","level":"moyen","theme":"deux salles, un couloir","points":[["A",10,20],["B",30,20],["C",30,50],["D",10,50],["E",20,80],["F",50,50],["G",70,20],["H",90,20],["I",90,50],["J",70,80]],"edges":[["A","B"],["B","C"],["C","D"],["D","A"],["D","E"],["E","C"],["C","F"],["F","G"],["G","H"],["H","I"],["I","F"],["F","J"],["J","I"],["A","C"],["G","I"]],"start":"B"},{"id":"hamilton-difficile-1","type":"hamilton","level":"difficile","theme":"plan de musée 4x4","points":[["P1",12,12],["P2",37,12],["P3",62,12],["P4",87,12],["P5",12,37],["P6",37,37],["P7",62,37],["P8",87,37],["P9",12,62],["P10",37,62],["P11",62,62],["P12",87,62],["P13",12,87],["P14",37,87],["P15",62,87],["P16",87,87]],"edges":[["P1","P2"],["P1","P5"],["P2","P3"],["P3","P4"],["P3","P7"],["P4","P8"],["P5","P9"],["P10","P6"],["P11","P7"],["P12","P8"],["P10","P9"],["P13","P9"],["P10","P11"],["P10","P14"],["P12","P16"],["P13","P14"],["P14","P15"],["P15","P16"],["P1","P6"],["P11","P16"],["P4","P7"],["P10","P7"],["P10","P13"],["P2","P7"],["P10","P15"]],"start":"P1"},{"id":"hamilton-difficile-2","type":"hamilton","level":"difficile","theme":"trois galeries","points":[["P1",10,15],["P2",30,15],["P3",50,15],["P4",70,15],["P5",90,15],["P6",10,50],["P7",30,50],["P8",50,50],["P9",70,50],["P10",90,50],["P11",10,85],["P12",30,85],["P13",50,85],["P14",70,85],["P15",90,85]],"edges":[["P1","P2"],["P2","P3"],["P3","P4"],["P4","P5"],["P10","P5"],["P10","P9"],["P7","P8"],["P6","P7"],["P11","P6"],["P11","P12"],["P12","P13"],["P13","P14"],["P14","P15"],["P1","P6"],["P2","P7"],["P4","P9"],["P12","P6"],["P13","P8"],["P10","P14"],["P14","P9"],["P10","P15"]],"start":"P1"}];
+    var LEVELS = { facile: "Facile", moyen: "Moyen", difficile: "Difficile" };
+    var MODES = { euler: "Euler", hamilton: "Hamilton" };
+
+    var mode = "euler", level = "facile", puzzleIndex = 0;
+    var puzzle = null, pointMap = {}, adjacency = {}, path = [], hintEdge = null, won = false;
+    var message = "", messageClass = "";
+
+    var board = document.getElementById("gBoard");
+    var puzzleSeg = document.getElementById("gSegPuzzle");
+
+    function currentList() {
+      return PUZZLES.filter(function (p) { return p.type === mode && p.level === level; });
+    }
+    function edgeKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
+    function current() { return path[path.length - 1]; }
+    function usedEdges() {
+      var s = {};
+      for (var i = 0; i + 1 < path.length; i++) s[edgeKey(path[i], path[i + 1])] = true;
+      return s;
+    }
+    function titleCase(theme) {
+      var t = theme.replace("4x4", "4×4");
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+
+    function loadPuzzle() {
+      puzzle = currentList()[puzzleIndex];
+      pointMap = {}; adjacency = {};
+      puzzle.points.forEach(function (pt) { pointMap[pt[0]] = pt; adjacency[pt[0]] = []; });
+      puzzle.edges.forEach(function (e) { adjacency[e[0]].push(e[1]); adjacency[e[1]].push(e[0]); });
+      path = [puzzle.start];
+      hintEdge = null; won = false;
+      message = "Pars du point entouré en pointillés : c'est le départ imposé.";
+      messageClass = "";
+      renderPuzzleButtons();
+      render();
+    }
+
+    function renderPuzzleButtons() {
+      puzzleSeg.innerHTML = "";
+      currentList().forEach(function (p, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = titleCase(p.theme);
+        b.className = i === puzzleIndex ? "active" : "";
+        b.setAttribute("aria-pressed", i === puzzleIndex ? "true" : "false");
+        b.setAttribute("aria-label", "Puzzle " + titleCase(p.theme));
+        b.addEventListener("click", function () {
+          if (puzzleIndex !== i) { puzzleIndex = i; loadPuzzle(); }
+        });
+        puzzleSeg.appendChild(b);
+      });
+    }
+
+    function validMoves() {
+      var used = usedEdges(), visited = {};
+      path.forEach(function (id) { visited[id] = true; });
+      return adjacency[current()].filter(function (next) {
+        if (mode === "euler") return !used[edgeKey(current(), next)];
+        return !visited[next];
+      });
+    }
+
+    function render() {
+      var used = usedEdges(), visited = {};
+      path.forEach(function (id) { visited[id] = true; });
+      var cur = current();
+      var lastKey = path.length > 1 ? edgeKey(path[path.length - 2], cur) : null;
+      var hintKey = hintEdge ? edgeKey(hintEdge[0], hintEdge[1]) : null;
+      var html = "";
+
+      // Traits de fond, puis traits tracés (gris), dernier trait (noir épais), indice (pointillés)
+      puzzle.edges.forEach(function (e) {
+        var a = pointMap[e[0]], b = pointMap[e[1]], k = edgeKey(e[0], e[1]);
+        var cls = "g-edge";
+        if (k === hintKey) cls = "g-edge-hint";
+        else if (k === lastKey) cls = "g-edge-last";
+        else if (used[k]) cls = "g-edge-used";
+        html += '<line class="' + cls + '" x1="' + a[1] + '" y1="' + a[2] +
+                '" x2="' + b[1] + '" y2="' + b[2] + '"/>';
+      });
+
+      // Anneaux : départ imposé, point actuel, destination de l'indice
+      var startPt = pointMap[puzzle.start];
+      html += '<circle class="g-ring-start" cx="' + startPt[1] + '" cy="' + startPt[2] + '" r="5.2"/>';
+      var curPt = pointMap[cur];
+      if (!won) html += '<circle class="g-ring-current" cx="' + curPt[1] + '" cy="' + curPt[2] + '" r="4.6"/>';
+      if (hintEdge) {
+        var hp = pointMap[hintEdge[1]];
+        html += '<circle class="g-ring-hint" cx="' + hp[1] + '" cy="' + hp[2] + '" r="4.6"/>';
+      }
+
+      // Points
+      puzzle.points.forEach(function (pt) {
+        var cls = "g-point";
+        if (pt[0] === cur) cls += " g-point-current";
+        else if (mode === "hamilton" && visited[pt[0]]) cls += " g-point-visited";
+        var r = pt[0] === cur ? 3.1 : 2.6;
+        html += '<circle class="' + cls + '" cx="' + pt[1] + '" cy="' + pt[2] + '" r="' + r + '"/>';
+      });
+
+      // Étiquette du départ
+      var labelY = startPt[2] < 18 ? startPt[2] + 9.5 : startPt[2] - 7;
+      var labelX = Math.max(10, Math.min(90, startPt[1]));
+      html += '<text class="g-start-label" x="' + labelX + '" y="' + labelY + '">départ</text>';
+
+      // Zones de touche larges (doigt sur téléphone)
+      puzzle.points.forEach(function (pt) {
+        var label = "Point " + pt[0];
+        if (pt[0] === puzzle.start) label += ", départ imposé";
+        if (pt[0] === cur) label += ", point actuel";
+        html += '<circle class="g-hit" data-point="' + pt[0] + '" cx="' + pt[1] + '" cy="' + pt[2] +
+                '" r="6.8" tabindex="0" role="button" aria-label="' + label + '"/>';
+      });
+      board.innerHTML = html;
+
+      // Titres, règle, compteur
+      document.getElementById("gSheetLabel").textContent =
+        "Graphes — " + MODES[mode] + " · " + LEVELS[level];
+      document.getElementById("gCardTitle").textContent = titleCase(puzzle.theme);
+      document.getElementById("gCardMeta").textContent = MODES[mode] + " · " + LEVELS[level];
+      document.getElementById("gRule").innerHTML = mode === "euler"
+        ? "<strong>Euler :</strong> trace tous les traits sans lever le crayon et sans repasser deux fois sur le même trait."
+        : "<strong>Hamilton :</strong> passe par chaque point exactement une fois, sans forcément utiliser tous les traits.";
+
+      var done, total;
+      if (mode === "euler") {
+        done = path.length - 1; total = puzzle.edges.length;
+        document.getElementById("gCountLabel").textContent = "Traits tracés";
+      } else {
+        done = Object.keys(visited).length; total = puzzle.points.length;
+        document.getElementById("gCountLabel").textContent = "Points visités";
+      }
+      document.getElementById("gCountValue").textContent = done + " / " + total;
+      document.getElementById("gProgressFill").style.width =
+        (total ? Math.round(done / total * 100) : 0) + "%";
+
+      var msg = document.getElementById("gMessage");
+      msg.textContent = message;
+      msg.className = "g-message" + (messageClass ? " " + messageClass : "");
+      document.getElementById("gUndoBtn").disabled = path.length <= 1;
+      document.getElementById("gHintBtn").disabled = won;
+    }
+
+    function celebrate() {
+      if (typeof spawn !== "function") return;
+      for (var i = 0; i < 9; i++) {
+        spawn((i + 0.5) * innerWidth / 9, -30 - Math.random() * 140, 7);
+      }
+    }
+
+    function move(id) {
+      if (won || id === current()) return;
+      if (path.length > 1 && id === path[path.length - 2]) { undo(); return; }
+      if (adjacency[current()].indexOf(id) === -1) {
+        message = "Pas de trait entre ces deux points.";
+        messageClass = "";
+        render();
+        return;
+      }
+      if (mode === "euler" && usedEdges()[edgeKey(current(), id)]) {
+        message = "Trait déjà tracé.";
+        messageClass = "";
+        render();
+        return;
+      }
+      if (mode === "hamilton" && path.indexOf(id) !== -1) {
+        message = "Point déjà visité.";
+        messageClass = "";
+        render();
+        return;
+      }
+      path.push(id);
+      hintEdge = null;
+      var finished = mode === "euler"
+        ? path.length - 1 === puzzle.edges.length
+        : path.length === puzzle.points.length;
+      if (finished) {
+        won = true;
+        message = "Réussi !";
+        messageClass = "g-won";
+        render();
+        celebrate();
+        return;
+      }
+      if (validMoves().length === 0) {
+        message = "Bloqué, annule un coup.";
+        messageClass = "g-blocked";
+      } else {
+        message = "";
+        messageClass = "";
+      }
+      render();
+    }
+
+    function undo() {
+      if (path.length <= 1) return;
+      path.pop();
+      hintEdge = null;
+      won = false;
+      message = "";
+      messageClass = "";
+      render();
+    }
+
+    /* ----- Indice : un trait qui mène encore à une solution (solveur) ----- */
+
+    function eulerCanFinish(next) {
+      var used = usedEdges();
+      used[edgeKey(current(), next)] = true;
+      var remaining = puzzle.edges.filter(function (e) { return !used[edgeKey(e[0], e[1])]; });
+      if (remaining.length === 0) return true;
+      var degree = {}, adj = {};
+      remaining.forEach(function (e) {
+        degree[e[0]] = (degree[e[0]] || 0) + 1;
+        degree[e[1]] = (degree[e[1]] || 0) + 1;
+        (adj[e[0]] = adj[e[0]] || []).push(e[1]);
+        (adj[e[1]] = adj[e[1]] || []).push(e[0]);
+      });
+      var odd = Object.keys(degree).filter(function (id) { return degree[id] % 2 === 1; });
+      if (odd.length !== 0 && odd.length !== 2) return false;
+      if (odd.length === 2 && odd.indexOf(next) === -1) return false;
+      // Tous les traits restants doivent être atteignables depuis le prochain point
+      var seen = {}, stack = [next];
+      seen[next] = true;
+      while (stack.length) {
+        var node = stack.pop();
+        (adj[node] || []).forEach(function (nb) {
+          if (!seen[nb]) { seen[nb] = true; stack.push(nb); }
+        });
+      }
+      return Object.keys(degree).every(function (id) { return seen[id]; });
+    }
+
+    function hamiltonCanFinish(next) {
+      var ids = puzzle.points.map(function (pt) { return pt[0]; });
+      var index = {};
+      ids.forEach(function (id, i) { index[id] = i; });
+      var adjMask = ids.map(function () { return 0; });
+      puzzle.edges.forEach(function (e) {
+        adjMask[index[e[0]]] |= 1 << index[e[1]];
+        adjMask[index[e[1]]] |= 1 << index[e[0]];
+      });
+      var full = (1 << ids.length) - 1;
+      var startMask = 0;
+      path.forEach(function (id) { startMask |= 1 << index[id]; });
+      startMask |= 1 << index[next];
+      var failed = {};
+
+      function dfs(node, mask) {
+        if (mask === full) return true;
+        var key = node + ":" + mask;
+        if (failed[key]) return false;
+        var unvisited = full & ~mask;
+        // Connexité : tous les points restants atteignables depuis le point actuel
+        var reach = 1 << node, frontier = reach;
+        while (frontier) {
+          var expand = 0, f = frontier;
+          while (f) {
+            var bit = f & -f; f &= f - 1;
+            expand |= adjMask[Math.log2(bit)];
+          }
+          frontier = expand & unvisited & ~reach;
+          reach |= frontier;
+        }
+        if ((reach & unvisited) !== unvisited) { failed[key] = true; return false; }
+        // Points restants forcés : 0 voisin libre = impasse, plus d'1 point à 1 voisin = impasse
+        var forcedEnds = 0, rest = unvisited;
+        while (rest) {
+          var b = rest & -rest; rest &= rest - 1;
+          var free = adjMask[Math.log2(b)] & (unvisited | (1 << node)) & ~b;
+          if (free === 0) { failed[key] = true; return false; }
+          if ((free & (free - 1)) === 0) forcedEnds++;
+        }
+        if (forcedEnds > 1) { failed[key] = true; return false; }
+        // Essayer les voisins, ceux avec le moins de sorties d'abord
+        var candidates = [];
+        var opts = adjMask[node] & unvisited;
+        while (opts) {
+          var ob = opts & -opts; opts &= opts - 1;
+          var oi = Math.log2(ob);
+          var onward = adjMask[oi] & unvisited & ~ob, count = 0;
+          while (onward) { onward &= onward - 1; count++; }
+          candidates.push([count, oi]);
+        }
+        candidates.sort(function (a, b2) { return a[0] - b2[0]; });
+        for (var i = 0; i < candidates.length; i++) {
+          var ci = candidates[i][1];
+          if (dfs(ci, mask | (1 << ci))) return true;
+        }
+        failed[key] = true;
+        return false;
+      }
+      return dfs(index[next], startMask);
+    }
+
+    function hint() {
+      if (won) return;
+      var viable = validMoves().filter(function (next) {
+        return mode === "euler" ? eulerCanFinish(next) : hamiltonCanFinish(next);
+      });
+      if (viable.length === 0) {
+        hintEdge = null;
+        message = "Bloqué, annule un coup.";
+        messageClass = "g-blocked";
+      } else {
+        var pick = viable[Math.floor(Math.random() * viable.length)];
+        hintEdge = [current(), pick];
+        message = "Indice : suis le trait en pointillés.";
+        messageClass = "";
+      }
+      render();
+    }
+
+    /* ----- Contrôles ----- */
+
+    function onSeg(id, handler) {
+      var seg = document.getElementById(id);
+      seg.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-value]");
+        if (!btn) return;
+        seg.querySelectorAll("button").forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        handler(btn.getAttribute("data-value"));
+      });
+    }
+    onSeg("gSegMode", function (v) { mode = v; puzzleIndex = 0; loadPuzzle(); });
+    onSeg("gSegLevel", function (v) { level = v; puzzleIndex = 0; loadPuzzle(); });
+
+    board.addEventListener("click", function (e) {
+      var hit = e.target.closest("[data-point]");
+      if (hit) move(hit.getAttribute("data-point"));
+    });
+    board.addEventListener("keydown", function (e) {
+      var hit = e.target.closest ? e.target.closest("[data-point]") : null;
+      if (hit && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        move(hit.getAttribute("data-point"));
+      }
+    });
+    document.getElementById("gUndoBtn").addEventListener("click", undo);
+    document.getElementById("gRestartBtn").addEventListener("click", loadPuzzle);
+    document.getElementById("gHintBtn").addEventListener("click", hint);
+
+    loadPuzzle();
+  })();
+</script>
+</body>
+</html>
