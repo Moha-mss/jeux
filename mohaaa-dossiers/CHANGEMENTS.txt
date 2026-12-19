@@ -1,0 +1,23 @@
+CHANGEMENTS - Mohaaa Dossiers
+=============================
+Fichier de suivi partagé entre Zénon et Claude.
+Chaque changement : date, heure, titre, description en tirets.
+Le plus récent en haut.
+
+--------------------------------------------------
+2026-12-19 11:21 - Création du fichier de suivi
+- Création de CHANGEMENTS.txt à la demande de Mohammed
+- Zénon et Claude écrivent ici chaque changement fait
+- Format : date, heure, titre, description en tirets
+
+--------------------------------------------------
+2026-12-19 11:19 - Ajout de Mohaaa Dossiers dans le dépôt jeux
+- Création du dossier mohaaa-dossiers/ dans Moha-mss/jeux
+- Ajout de index.html, page unique autonome
+- Accueil : fond vert pastel, rien autour, pluie de Mohaaa quand la souris bouge
+- 3 dossiers remplis : Sudoku, Art ASCII, Graphes
+- Sudoku : générateur de grilles à imprimer noir et blanc, difficulté au choix, solutions uniques vérifiées
+- Art ASCII : 32 arts déjà faits à copier, catégories animaux, visages, objets, Mohaaa
+- Graphes : Euler/Hamilton, 12 puzzles, départ imposé partout, indice, pluie de Mohaaa en cas de réussite
+- Clic dossier sur téléphone corrigé : ouverture au premier toucher
+- Aucun autre fichier du dépôt modifié
