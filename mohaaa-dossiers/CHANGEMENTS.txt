@@ -5,6 +5,18 @@ Chaque changement : date, heure, titre, description en tirets.
 Le plus récent en haut.
 
 --------------------------------------------------
+2026-12-19 11:23 - Ajout du dossier Dessins (Claude)
+- Nouveau dossier rose « Dessins » sur l'accueil, à côté de Sudoku, Art ASCII et Graphes
+- Vue intégrée #dessins avec retour « ← Dossiers », même style que Art ASCII
+- Mode Galerie : 16 dessins en SVG noir et blanc pur, faits en code, sans image externe ni emoji
+- Catégories : Tout, Animaux (lion, chat, hibou), Bâtiments (tour Eiffel, pyramides, Big Ben), Pays (France, Maroc, Japon), Mini (cœur, étoile, soleil, maison, poisson, champignon, nuage, fusée)
+- Chaque dessin : boutons PNG, SVG et Imprimer (A4 noir et blanc, cadre en tirets de découpe)
+- Mode Ma photo : choix d'une photo, seuil binaire noir et blanc pur, curseur Seuil, bouton Inverser, Télécharger et Imprimer
+- La photo reste dans le navigateur, rien n'est envoyé
+- Code ajouté seulement : CSS et JS limités à #dessinsView et #dPrint, navigation et impression du Sudoku étendues sans changer leur comportement
+- Testé sur écran de téléphone : les 4 dossiers s'ouvrent, aucune erreur
+
+--------------------------------------------------
 2026-12-19 11:21 - Création du fichier de suivi
 - Création de CHANGEMENTS.txt à la demande de Mohammed
 - Zénon et Claude écrivent ici chaque changement fait
