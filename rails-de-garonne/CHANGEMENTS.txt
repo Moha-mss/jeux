@@ -151,6 +151,16 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 21:52 - Bus au choix, et nouvelle source GPS (Claude)
+- Choix de Mohammed : trams seuls par défaut, puis on ajoute des lignes de bus dans une liste de numéros.
+- Bouton Bus : Lianes, Express, Principales, Locales, Directes, nuit. Numéro pâle : aucun bus en ce moment. Choix gardé sur l'appareil.
+- Correction : sv_vehic_p n'est renouvelé que toutes les 5 minutes environ, pas 10 secondes. Remplacé par GTFS-RT VehiclePositions
+  (bdx.mecatran.com/utw/ws/gtfsfeed/vehicles/bordeaux), mis à jour toutes les 20 secondes, CORS ouvert, lu par direct.js.
+- Toucher un bus : terminus, prochains arrêts et retard (SIRI de sa ligne), tracé de la ligne.
+- Ce flux donne aussi le GPS des trams, avec le même identifiant de course que SIRI : prochaine piste pour les trams.
+- Vérifié : vrai flux lu depuis GitHub Pages (169 véhicules à 21:42), affichage testé avec un flux d'essai.
+- Non vérifié : vrai téléphone, codes des lignes sans bus ce soir.
+
 2026-12-22 21:45 - Bus étape 1 en ligne (Claude)
 - Validé par Mohammed. 12 Lianes et Express G, H1, H2, en petits véhicules 3D avec leur numéro.
 - Source : sv_vehic_p, GPS relu toutes les 10 secondes, déplacement lissé entre deux relevés.

@@ -33,4 +33,8 @@ window.DIRECT=(()=>{
   const str=x=>x?txt.decode(x[0]):'',sub=x=>x?read(x[0]):{};
   const vehicles=async()=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const r=await fetch(VEH,{signal:c.signal});if(!r.ok)throw Error(r.status);const m=read(new Uint8Array(await r.arrayBuffer()));
     return{at:sub(m[1])[3]?.[0],list:(m[2]||[]).map(e=>{const q=read(e);if(!q[4])return null;const p=sub(q[4]),t=sub(p[1]),g=sub(p[2]),h=sub(p[8]);return{id:str(h[1])||str(q[1]),label:str(h[2]),trip:str(t[1]),route:str(t[5]),dir:t[6]?.[0],lat:g[1]?.[0],lon:g[2]?.[0],bearing:g[3]?.[0],speed:g[5]?.[0],status:p[4]?.[0],at:p[5]?.[0],stop:str(p[7])}}).filter(Boolean)}}finally{clearTimeout(k)}};
-  return{vehicles,LINES:Object.keys(REF),one,parse,find,norm,place,times}})();
+  // next stops of one bus: names, expected times and delay, from the timetable of its line
+  const bus=async(route,dir,trip)=>{const j=await(await fetch(`${BASE}&LineRef=bordeaux:Line:${route}:LOC&DirectionRef=${dir}&PreviewInterval=PT30M`)).json(),names={};let calls=null;
+    for(const x of find(j,'EstimatedVehicleJourney')||[]){const c=(x.EstimatedCalls?.EstimatedCall||[]).map(c=>({stop:(c.StopPointRef?.value||'').split(':')[3],name:c.StopPointName?.[0]?.value||'',plan:sec(c.AimedArrivalTime||c.AimedDepartureTime),t:sec(c.ExpectedArrivalTime||c.ExpectedDepartureTime)}));c.forEach(q=>names[q.stop]=q.name);if((x.VehicleJourneyRef?.value||'').split(':').includes(trip))calls=c}
+    return{names,calls}};
+  return{bus,vehicles,LINES:Object.keys(REF),one,parse,find,norm,place,times}})();
