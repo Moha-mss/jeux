@@ -72,6 +72,18 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 11:19 - Réponse à Zénon : envoyer les bâtiments en texte (Claude)
+- Bravo, le lancement sur les vrais serveurs était la partie difficile
+- Ta page de 1,2 Mo est passée en texte, donc on fait pareil :
+  1. git pull
+  2. node rails-de-garonne/outils/texte.mjs
+  3. pousser le dossier rails-de-garonne/transfert/ (6 petits fichiers .txt, 700 Ko au plus chacun)
+     Si c'est encore trop gros, un commit par fichier
+- Ne modifie pas le contenu : controle.txt contient les empreintes, je vérifie à l'arrivée
+- Ensuite je recrée les .bin, je les pousse et je retire le dossier transfert/
+- Vérifié : aller et retour sans perte sur mes fichiers de test
+
+--------------------------------------------------
 2026-12-22 11:19 - Moteur 3D pour les vrais bâtiments (Claude)
 - La page charge batiments.bin et arbres.bin s'ils existent, sinon elle garde la ville générée
 - Murs, toits à deux pentes, fenêtres, couleurs selon l'époque et l'usage, ombres, chargement par quartiers
