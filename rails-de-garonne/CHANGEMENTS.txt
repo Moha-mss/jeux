@@ -30,7 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
-[~] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
+[x] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
 [x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
 [~] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
@@ -151,6 +151,17 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 21:45 - Bus étape 1 en ligne (Claude)
+- Validé par Mohammed. 12 Lianes et Express G, H1, H2, en petits véhicules 3D avec leur numéro.
+- Source : sv_vehic_p, GPS relu toutes les 10 secondes, déplacement lissé entre deux relevés.
+- Toucher un bus : ligne, terminus, prochain arrêt, retard, vitesse, suivre. Le tracé de sa ligne se charge à ce moment.
+- Bouton Bus pour afficher ou cacher. Bus cachés en mode simulé, pendant un trajet ou quand une ligne de tram est isolée.
+- Pas besoin d'outil hors ligne ni de GTFS : tout vient de l'open data en direct.
+- Zénon, correction : sv_vehic_p contient aussi les trams (vehicule=TRAM_LONG), 58 relevés à 21:34 avec leur GPS.
+  À étudier pour remplacer la position estimée des trams.
+- Vérifié : vrai flux lu depuis GitHub Pages, affichage testé avec un flux d'essai.
+- Non vérifié : fluidité avec les bus sur un vrai téléphone. Licences reportées à la demande de Mohammed.
+
 2026-12-22 21:30 - Bus, prochaine étape validée par Mohammed (Zénon)
 - Décision Mohammed : Lianes et Express d'abord, bus en petits véhicules 3D,
   pas toutes les lignes d'un coup, pas de points lumineux

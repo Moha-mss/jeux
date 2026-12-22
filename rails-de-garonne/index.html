@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BusTramSuivi : les trams de Bordeaux en direct, en 3D</title>
-<meta name="description" content="Vois où est ton tram, suis-le dans la ville et envoie le lien à celui qui t'attend. Gratuit, sans installation.">
+<meta name="description" content="Vois où sont ton tram et ton bus, suis-les dans la ville et envoie le lien à celui qui t'attend. Gratuit, sans installation.">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="BusTramSuivi">
-<meta property="og:title" content="BusTramSuivi : les trams de Bordeaux en direct, en 3D"><meta property="og:description" content="Vois où est ton tram, suis-le dans la ville et envoie le lien à celui qui t'attend. Gratuit, sans installation.">
+<meta property="og:title" content="BusTramSuivi : les trams de Bordeaux en direct, en 3D"><meta property="og:description" content="Vois où sont ton tram et ton bus, suis-les dans la ville et envoie le lien à celui qui t'attend. Gratuit, sans installation.">
 <meta property="og:url" content="https://moha-mss.github.io/jeux/rails-de-garonne/"><meta property="og:image" content="https://moha-mss.github.io/jeux/rails-de-garonne/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte 3D de Bordeaux avec les trams en circulation">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23007fb0'/%3E%3Crect x='9' y='5' width='14' height='19' rx='4' fill='%23fff'/%3E%3Crect x='11.5' y='8' width='9' height='7' rx='1.5' fill='%23007fb0'/%3E%3Cpath d='M12 24l-3 4M20 24l3 4' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
@@ -91,11 +91,12 @@ h1,h2,p{margin:0}
 #sug .pill{width:24px;height:24px;font-size:13px}
 #sug p{padding:14px 10px;color:var(--soft)}
 #row{display:flex;align-items:center;margin:8px -4px 0}
-#lines{display:flex;flex:1;justify-content:space-between;max-width:250px}
+#lines{display:flex;flex:1;justify-content:space-between;max-width:228px}
 #lines button{width:38px;height:46px;display:grid;place-items:center;padding:0}
 #lines .pill{width:33px;height:33px;font-size:17px;transition:opacity .2s}
 #lines.some button[aria-pressed=false] .pill{opacity:.25}
-#go{margin-left:auto;height:44px;padding:0 16px;border-radius:22px;background:var(--stone);color:#fff;font-weight:800}
+#bus{height:36px;padding:0 9px;margin:0 6px 0 4px;border-radius:9px;background:#00798c;color:#fff;font-weight:800;font-size:14px;flex:none}#bus[aria-pressed=false]{background:var(--raise);color:var(--soft)}.bus{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 7px;border-radius:8px;color:#fff;font-weight:800;flex:none}
+#go{margin-left:auto;height:44px;padding:0 13px;flex:none;border-radius:22px;background:var(--stone);color:#fff;font-weight:800}
 .detail #find{display:none}.searching #row,.searching #body,.searching #name{display:none}.mini #body{display:none}
 @media(max-width:899px){.searching #sheet{top:74px;max-height:none}.searching #sug{max-height:calc(100vh - 170px)}}
 @media(min-width:900px){#sheet{left:12px;right:auto;bottom:12px;width:420px;border-radius:20px;max-height:62vh}#ctl{right:20px}}
@@ -105,7 +106,7 @@ h1,h2,p{margin:0}
   <div id="find"><h1 id="name">BusTramSuivi</h1>
     <form id="f" role="search"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#085d82" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="q" autocomplete="off" placeholder="Rechercher une station" aria-label="Rechercher une station"><button type="button" id="clear" aria-label="Effacer" hidden>&times;</button></form>
     <div id="sug" hidden></div>
-    <div id="row"><div id="lines" role="group" aria-label="Isoler une ligne"></div><button id="go">Trajet</button></div></div>
+    <div id="row"><div id="lines" role="group" aria-label="Isoler une ligne"></div><button id="bus" aria-pressed="true">Bus</button><button id="go">Trajet</button></div></div>
   <div id="body"><p class="sub">Touchez un tram pour le suivre, une station pour ses passages.</p></div>
 </section>
 
@@ -512,6 +513,34 @@ const car=nose=>{const w=2.7,h=3.5,shape=(y0,y1,z0,z1)=>{const g=new THREE.BoxGe
 const shade=q=>{const n=q.attributes.normal,c=q.attributes.color;for(let i=0;i<n.count;i++){const f=.72+.28*Math.max(0,n.getZ(i))+.07*n.getX(i)+.06*n.getY(i);c.setXYZ(i,c.getX(i)*f,c.getY(i)*f,c.getZ(i)*f)}return q};
 const inst=(geo,mat)=>{const m=new THREE.InstancedMesh(geo,mat,NC);m.frustumCulled=false;mat.transparent=true;m.renderOrder=7;scene.add(m);return m}   // drawn after the see-through lines;
 const sets=[car(true),car(false)].map(c=>[inst(shade(c.body),new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true})),inst(c.glass,new THREE.MeshBasicMaterial({color:'#fffaf0'})),inst(c.paint,lam('#fff',{vertexColors:true}))]);
+/* ---------- buses: real GPS, open data of Bordeaux Métropole ---------- */
+const BUS={1:'1',2:'2',3:'4',5:'5',7:'7',8:'8',9:'9',15:'15',16:'16',26:'31',29:'35',71:'39',34:'G',35:'H1',36:'H2'},BAPI='https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/';
+const busCol=n=>/^[GH]/.test(n)?'#2e7d32':'#00798c',busName=n=>(/^[GH]/.test(n)?'Bus Express ':'Liane ')+n,busPill=n=>`<span class="bus" style="background:${busCol(n)}">${n}</span>`;
+const buses=new Map(),stopNames={},busPaths={};let busOn=true,busWay=null,busLoad=false;try{busOn=localStorage.getItem('bus')!=='0'}catch(e){}
+const busMesh=[join([[box(12,2.6,2.75,0,0,.45),'#ffffff']]),join([[box(12.08,2.68,1.05,0,0,1.55),'#16242c'],[box(11,2.3,.22,0,0,3.2),'#ffffff'],[box(11.4,2.4,.45,0,0,0),'#16242c']])].map((q,i)=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),200);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
+const busShown=()=>busOn&&live()&&!solo&&!trip?.legs?.length;
+const busSpot=b=>{const f=clamp((performance.now()-b.t0)/11000,0,1);return[lerp(b.from[0],b.to[0],f),lerp(b.from[1],b.to[1],f)]};
+const busPoll=async()=>{if(!busOn||!live()||document.hidden||busLoad)return;busLoad=true;try{const c=new AbortController(),k=setTimeout(()=>c.abort(),9000),q=new URLSearchParams({select:'gid,geo_point_2d,rs_sv_ligne_a,terminus,retard,vitesse,arret,rs_sv_arret_p_suiv,rs_sv_chem_l,geom_o,mdate',where:'vehicule="BUS"'});
+  const a=await(await fetch(BAPI+'sv_vehic_p/exports/json?'+q,{signal:c.signal})).json();clearTimeout(k);const seen=new Set();
+  a.forEach(v=>{const n=BUS[v.rs_sv_ligne_a],p=v.geo_point_2d;if(!n||!p||Date.now()-Date.parse(v.mdate)>3e5)return;const to=W([p.lon,p.lat]),key='bus:'+v.gid;let b=buses.get(key);seen.add(key);
+    const at=b?busSpot(b):to,far=Math.hypot(to[0]-at[0],to[1]-at[1]),from=far>900?to:at;
+    const a1=far>10&&far<=900?Math.atan2(to[1]-at[1],to[0]-at[0]):b&&far<=10?b.a1:Math.PI/2-(+v.geom_o||0)*Math.PI/180;
+    b=Object.assign(b||{key,a:a1},{n,from,to,a1,t0:performance.now(),dest:v.terminus,late:Math.round((v.retard||0)/60),v:v.vitesse,stop:v.rs_sv_arret_p_suiv,way:v.rs_sv_chem_l});buses.set(key,b)});
+  for(const k of buses.keys())if(!seen.has(k))buses.delete(k)}catch(e){}busLoad=false;if(sel?.type==='bus')busMore();render()};
+// the name of the next stop and the line on the ground are only fetched for the bus that was touched
+const busMore=async()=>{const b=sel?.type==='bus'&&buses.get(sel.key);if(!b)return;
+  if(b.stop&&!(b.stop in stopNames)){stopNames[b.stop]='';try{const j=await(await fetch(BAPI+'sv_arret_p/records?'+new URLSearchParams({select:'gid,libelle',where:'gid='+b.stop}))).json();stopNames[b.stop]=j.results?.[0]?.libelle||''}catch(e){delete stopNames[b.stop]}render()}
+  if(b.way&&!(b.way in busPaths)){busPaths[b.way]=null;try{const j=await(await fetch(BAPI+'sv_chem_l/records?'+new URLSearchParams({select:'geo_shape',where:'gid='+b.way,limit:1}))).json(),g0=j.results?.[0]?.geo_shape?.geometry,c=g0?.type==='LineString'?[g0.coordinates]:g0?.coordinates||[];busPaths[b.way]=c.map(l=>{const o=[];l.forEach((p,i)=>{const q=W(p),z=o.at(-1);if(!z||i===l.length-1||Math.hypot(q[0]-z[0],q[1]-z[1])>12)o.push(q)});return o})}catch(e){delete busPaths[b.way]}}};
+const drawBuses=(k,wk,s)=>{let n=0;const on=busShown()&&s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y]=busSpot(b);b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,3.4*wk);
+    M.compose(tmp.set(x,y,.6),Q.setFromAxisAngle(Z,b.a),V(k*1.15,wk*.9,wk*.9));busMesh.forEach(m=>m.setMatrixAt(n,M));busMesh[0].setColorAt(n,C.set(busCol(b.n)));busMesh[1].setColorAt(n++,C.set('#ffffff'));
+    if(sel?.key===b.key){halo.visible=true;halo.position.set(x,y,LZ*1.35+1);halo.scale.setScalar(8*k+4/s)}});
+  busMesh.forEach(m=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true})};
+const busTags=s=>{if(!busShown())return;const me=sel?.type==='bus'&&buses.get(sel.key);
+  if(me&&busPaths[me.way]){g.strokeStyle=busCol(me.n);g.globalAlpha=.75;g.lineWidth=3.5;g.lineJoin='round';busPaths[me.way].forEach(l=>{g.beginPath();let up=true;l.forEach(q=>{const p=P(q[0],q[1],1);if(!p||p[2]<.12){up=true;return}up?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]);up=false});g.stroke()});g.globalAlpha=1}
+  if(s<.1)return;g.font='800 12px Montserrat,"Segoe UI",sans-serif';g.textAlign='center';
+  [...buses.values()].filter(b=>b.p&&b.p[0]>0&&b.p[0]<VW&&b.p[1]>72&&b.p[1]<VH).sort((a,b)=>(b===me)-(a===me)).forEach(b=>{const[x,y]=b.p,w=g.measureText(b.n).width/2+6,q=[x-w,y-9,x+w,y+9];if(b!==me&&boxes.some(z=>q[0]<z[2]&&q[2]>z[0]&&q[1]<z[3]&&q[3]>z[1]))return;boxes.push(q);
+    g.beginPath();g.roundRect?g.roundRect(q[0],q[1],2*w,18,5):g.rect(q[0],q[1],2*w,18);g.fillStyle=busCol(b.n);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.fillText(b.n,x,y+4.5)});g.textAlign='left'};
+
 sets[0][0].onBeforeRender=()=>gl.clearDepth();        // trams are never hidden by a building or a tree
 const halo=new THREE.Mesh(new THREE.RingGeometry(.91,1,56),new THREE.MeshBasicMaterial({color:'#e1007f',depthTest:false,transparent:true}));halo.renderOrder=5;scene.add(halo);
 // light on the track: white beam in front, red glow behind, and a halo that makes trams shine from afar
@@ -561,7 +590,7 @@ const draw=()=>{
       trams.push(o)}});
   beams.count=nb;glows.count=ng;[beams,glows].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true});
   sets.forEach((set,i)=>set.forEach((m,j)=>{m.count=Math.min(n[i],NC);m.instanceMatrix.needsUpdate=true;if(j===0&&m.instanceColor)m.instanceColor.needsUpdate=true}));
-  gl.render(scene,eye);
+  drawBuses(k,wk,s);gl.render(scene,eye);
   g.clearRect(0,0,VW,VH);boxes=[];
   if(sel?.type==='station'&&sel.s.p)label(sel.s.name,sel.s.p[0],sel.s.p[1]-18,{size:18,w:800,force:1,col:'#e1007f'});
   trip?.legs?.forEach(l=>[l.s.stops[l.i],l.s.stops[l.j]].forEach(i=>{const t=stations[i];if(t.p)label(t.name,t.p[0],t.p[1]-15,{size:15,w:800})}));
@@ -578,6 +607,7 @@ const draw=()=>{
       for(const up of[1,-1]){const b=[x-W0/2,up>0?y-46:y+20,x+W0/2,up>0?y-20:y+46];b[0]=Math.max(6,b[0]);b[2]=b[0]+W0;if(!free(b))continue;boxes.push(b);shown++;
         g.strokeStyle='#0b3b52';g.lineWidth=1.5;g.beginPath();g.moveTo(x,up>0?b[3]:b[1]);g.lineTo(x,y-up*q);g.stroke();g.beginPath();g.roundRect?g.roundRect(b[0],b[1],W0,26,13):g.rect(b[0],b[1],W0,26);g.fillStyle='#0b3b52f2';g.fill();
         g.fillStyle='#fff';g.font='600 13px Montserrat,"Segoe UI",sans-serif';g.fillText(st,b[0]+12,b[1]+18);g.fillStyle='#bfe3f2';g.font='400 13px Montserrat,"Segoe UI",sans-serif';g.fillText(d,b[0]+20+w1,b[1]+18);break}})}
+  busTags(s);
   // names of towns and districts
   (s<.085?TOWNS:s<.6?AREAS:[]).forEach(([n,lon,lat])=>{const p=P(...at(lon,lat));if(p&&p[2]>.3)label([...n].join('\u2009'),p[0],p[1],{size:s<.085?15:13,w:600,col:'#3d5a69c0'})});
   let c=0;const max=s>.09?40:s>.05?26:12;for(const t of rank){if(c>=max)break;if(!t.p||t.p[2]<.35||(s<.05&&!solo&&!hub(t)))continue;const b=boxes.length;label(t.name,t.p[0],t.p[1]-(s>.12?30:12),{size:hub(t)?14:13});if(boxes.length>b){c++;if(s>.12){const L=[...t.lines].sort(),x=t.p[0]-(L.length-1)*9.5;const B=[x-9,t.p[1]-25,x+L.length*19-9,t.p[1]-6];if(!boxes.some(q=>B[0]<q[2]&&B[2]>q[0]&&B[1]<q[3]-6&&B[3]>q[1])){L.forEach((l,i)=>disc(x+i*19,t.p[1]-16,l));boxes.push(B)}}}}
@@ -609,6 +639,9 @@ const render=()=>{
     put(`<div class="head">${pill(s.line)}<div><h2>${s.dest}</h2><p class="sub">${w.stopped?'À quai : '+stations[s.stops[w.i]].name:'Prochain arrêt : '+stations[s.stops[w.i+1]].name}</p>${guest?.key===v.key&&guest.stop!==null&&s.stops.includes(guest.stop)?`<p class="meet">${v.a[s.stops.indexOf(guest.stop)]>T?'Arrive à '+stations[guest.stop].name+' vers '+hhmm(v.a[s.stops.indexOf(guest.stop)])+', '+mins(v.a[s.stops.indexOf(guest.stop)]-T):'Arrivé à '+stations[guest.stop].name}</p>`:''}${v.plan&&w.i+w.stopped>0?`<p class="late ${late>1?'bad':''}">${late>1?late+' min de retard':late<-1?-late+" min d'avance":"À l'heure"}</p>`:''}</div>${X}</div>
     <ul class="next" style="--c:${COLOR[s.line]}">${rest.map(i=>`<li><span>${stations[s.stops[i]].name}</span><b>${v.a[i]<=T?'à quai':mins(v.a[i]-T)}</b></li>`).join('')}</ul>
     <div class="acts"><button class="main" data-a="follow">${follow===sel.key?'Arrêter de suivre':'Suivre ce tram'}</button>${v.plan?'<button data-a="share">Suis mon tram</button>':''}</div>${said?`<p class="sub" role="status">${said}</p>`:''}`)}
+  else if(sel?.type==='bus'){const b=buses.get(sel.key);if(!b||!busShown()){sel=null;follow=null;return render()}
+    const nm=stopNames[b.stop];put(`<div class="head">${busPill(b.n)}<div><h2>${b.dest||busName(b.n)}</h2><p class="sub">${busName(b.n)}${b.v?', '+b.v+' km/h':', à l\'arrêt'}</p>${nm?`<p class="sub">Prochain arrêt : ${nm}</p>`:''}<p class="late ${b.late>1?'bad':''}">${b.late>1?b.late+' min de retard':b.late<-1?-b.late+" min d'avance":"À l'heure"}</p></div>${X}</div>
+    <div class="acts"><button class="main" data-a="follow">${follow===sel.key?'Arrêter de suivre':'Suivre ce bus'}</button></div>`)}
   else if(sel?.type==='station'){const s=sel.s,rows=boards(s);
     put(`<div class="head"><div><h2>${s.name}</h2><p class="sub">${live()?'Prochains passages en temps réel':'Prochains passages simulés'}</p></div>${X}</div>
     <div class="acts"><button class="main" data-a="to">Y aller</button><button data-a="from">Partir d'ici</button></div>
@@ -619,8 +652,8 @@ const render=()=>{
     ${l?`<p class="total">${Math.round((l.at(-1).arr-trip.t)/60)} min</p><p class="sub">Départ à ${hhmm(trip.t)}, arrivée à ${hhmm(l.at(-1).arr)}, ${l.length===1?'sans correspondance':l.length===2?'1 correspondance':l.length-1+' correspondances'}</p><div style="margin-top:10px">
     ${l.map(v=>`<div class="row">${pill(v.s.line)}<span>${stations[v.s.stops[v.i]].name} vers <b style="white-space:normal">${stations[v.s.stops[v.j]].name}</b><br><small>Direction ${v.s.dest}, ${v.j-v.i} arrêt${v.j-v.i>1?'s':''}</small></span><b>${hhmm(v.dep)}</b></div>`).join('')}</div>
     <div class="acts"><button data-a="swap">Inverser</button><button data-a="again">Partir maintenant</button></div>`:trip.from!=null&&trip.to!=null&&trip.from!==trip.to?'<p class="sub">Aucun tram annoncé pour ce trajet dans les deux prochaines heures.</p>':trip.from!=null&&trip.from===trip.to?'<p class="sub">Le départ et l\'arrivée sont la même station.</p>':''}`)}
-  else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div>${live()?'<p style="margin:10px 0">Horaires en temps réel de Bordeaux Métropole (open data), relus toutes les 25 secondes. Entre deux arrêts, la position de chaque tram est estimée : le flux ne donne pas de GPS.</p>':'<p style="margin:10px 0">Mode simulé : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p>'}<p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : celles du réseau. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
-  else put(`${guest?.state==='gone'?'<p class="meet">Le tram partagé est arrivé, ou le lien a expiré.</p>':''}<p class="sub">${feed==='wait'?'Lecture des horaires en direct...':live()?(trams.length?trams.length+' trams en circulation':'Aucun tram en circulation')+(solo?' sur la ligne '+solo:'')+'. Touchez un tram ou une station.'+(missing.length?' Sans nouvelles : ligne '+missing.join(', ')+'.':''):trams.length+' trams simulés'+(solo?' sur la ligne '+solo:'')+(asked?'. Le direct ne répond pas, nouvel essai en cours.':'. Touchez un tram ou une station.')}</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
+  else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div>${live()?'<p style="margin:10px 0">Horaires en temps réel de Bordeaux Métropole (open data), relus toutes les 25 secondes. Entre deux arrêts, la position de chaque tram est estimée : ce flux ne donne pas de GPS. Les bus (Lianes et Express) sont à leur position GPS, relue toutes les 10 secondes.</p>':'<p style="margin:10px 0">Mode simulé : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p>'}<p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : celles du réseau. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
+  else put(`${guest?.state==='gone'?'<p class="meet">Le tram partagé est arrivé, ou le lien a expiré.</p>':''}<p class="sub">${feed==='wait'?'Lecture des horaires en direct...':live()?(trams.length?trams.length+' trams'+(busShown()&&buses.size?' et '+buses.size+' bus':'')+' en circulation':'Aucun tram en circulation')+(solo?' sur la ligne '+solo:'')+'. Touchez un véhicule ou une station.'+(missing.length?' Sans nouvelles : ligne '+missing.join(', ')+'.':''):trams.length+' trams simulés'+(solo?' sur la ligne '+solo:'')+(asked?'. Le direct ne répond pas, nouvel essai en cours.':'. Touchez un tram ou une station.')}</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
 const boards=st=>{const by=new Map();services().forEach(v=>{const i=v.stops.indexOf(st.id);if(i<0||i===v.stops.length-1||!visible(v.line))return;const k=v.line+v.dest,o=by.get(k)||[v,[]];by.set(k,o);
   if(v.runs)v.runs.forEach(q=>{if(q.d[i]>T)o[1].push(q.a[i]-T)});else{const k0=nextK(v,i,T);for(let n=0;n<3;n++)o[1].push(simRun(v,k0+n).a[i]-T)}});
   return[...by.values()].map(([v,w])=>[v,w.sort((a,b)=>a-b).slice(0,3)]).filter(o=>o[1].length).sort((a,b)=>a[0].line<b[0].line?-1:a[0].line>b[0].line?1:a[1][0]-b[1][0])};
@@ -700,9 +733,10 @@ const poll=async()=>{if(busyNet||document.hidden||!window.DIRECT)return;busyNet=
   // every answer lists the next half hour; one in ten lists everything, for the trip planner
   await Promise.all([0,1,2,3].map(async()=>{while(jobs.length){const[l,d]=jobs.shift();try{const q=await DIRECT.one(l,d,full?'':'&PreviewInterval=PT30M'),m=full||!store[l+d]?new Map():store[l+d];q.runs.forEach(v=>m.set(v.id,v));store[l+d]=m;if(q.at&&Math.abs(q.at-Date.now()/1000)>4)skew=q.at-Date.now()/1000;heard[l+d]=realT();good++}catch(e){}}}));
   busyNet=false;if(good){polls++;absorb()}
-  const alive=Object.values(heard).some(t=>realT()-t<180);if(asked)enter(alive?'live':'sim');if(live())welcome();render()};
+  const alive=Object.values(heard).some(t=>realT()-t<180);if(asked)enter(alive?'live':'sim');if(live()){welcome();if(!buses.size)busPoll()}render()};
 $('sim').onclick=()=>{if(feed==='wait')return;asked=!live();if(asked){$('sim').textContent='Connexion';poll()}else enter('sim')};
-const listen=()=>{badge();if(window.DIRECT)poll();else{enter('sim')}setInterval(()=>{if(asked)poll()},25000);setTimeout(()=>{if(feed==='wait')enter('sim')},9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&asked)poll()})};
+const busBtn=()=>$('bus').setAttribute('aria-pressed',busOn);$('bus').onclick=()=>{busOn=!busOn;try{localStorage.setItem('bus',busOn?'1':'0')}catch(e){}busBtn();if(busOn)busPoll();render();layout()};
+const listen=()=>{badge();busBtn();setInterval(busPoll,10000);if(window.DIRECT)poll();else{enter('sim')}setInterval(()=>{if(asked)poll()},25000);setTimeout(()=>{if(feed==='wait')enter('sim')},9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&asked)poll()})};
 
 /* ---------- touch, mouse, keyboard ---------- */
 const ptr=new Map();let moved=0,grab=null;
@@ -721,13 +755,14 @@ const up=e=>{if(!ptr.delete(e.pointerId))return;if(!ptr.size){grab=null;if(e.typ
 cv.onpointerup=cv.onpointercancel=up;cv.oncontextmenu=e=>e.preventDefault();
 cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016))};cv.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 const near=(a,x,y,r)=>a.filter(o=>o.p).map(o=>[o,Math.hypot(o.p[0]-x,o.p[1]-y)]).filter(q=>q[1]<r).sort((p,q)=>p[1]-q[1])[0];
-const tap=(x,y)=>{closeSearch();const t=near(trams,x,y,20),s=near(stations,x,y,22);if(t&&(!s||t[1]<=s[1]+4))ride(t[0]);else if(s)pick(s[0]);else if(sel){sel=null;follow=null;render();layout()}};
+const tap=(x,y)=>{closeSearch();const t=near(trams,x,y,20),s=near(stations,x,y,22);if(t&&(!s||t[1]<=s[1]+4))ride(t[0]);else if(s)pick(s[0]);else if(near([...buses.values()],x,y,22)){const b=near([...buses.values()],x,y,22)[0];asking=false;document.body.classList.remove('mini');trip=null;sel={type:'bus',key:b.key};follow=b.key;chase=!calm;want.s=Math.max(want.s,.5);busMore();render();layout()}else if(sel){sel=null;follow=null;render();layout()}};
 cv.onkeydown=e=>{const st=60/cam.s,m={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();follow=null;want.x+=(m[0]*cb+m[1]*sb)*st;want.y+=(-m[0]*sb+m[1]*cb)*st}else if(e.key==='+'||e.key==='=')zoom(1.3);else if(e.key==='-')zoom(1/1.3)};
 
 /* ---------- loop ---------- */
 let prevT=0,tick=0;
 const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034?.03:0);if(slow>.6&&quality>1&&!document.hidden){quality=quality>1.5?1.5:1;slow=0;resize()}prevT=ms;T=live()||feed==='wait'?realT():T+dt*speed;
-  if(follow){const run=fresh(sel?.run);if(run&&T<=run.a.at(-1)+20){const s=run.s,d=spot(run).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
+  if(follow&&sel?.type==='bus'){const b=buses.get(follow);if(b?.p){want.x=b.x;want.y=b.y;if(chase){const h=Math.PI/2-b.a;want.b=cam.b+Math.atan2(Math.sin(h-cam.b),Math.cos(h-cam.b))*Math.min(1,dt*1.2)*4}}}
+  else if(follow){const run=fresh(sel?.run);if(run&&T<=run.a.at(-1)+20){const s=run.s,d=spot(run).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
   const k=calm?1:1-Math.exp(-dt*6);for(const i of['x','y','s','b','t'])cam[i]=lerp(cam[i],want[i],k);CX=lerp(CX,goal[0],k);CY=lerp(CY,goal[1],k);
   $('needle').style.transform=`rotate(${-cam.b}rad)`;draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
 addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));listen();requestAnimationFrame(frame);
