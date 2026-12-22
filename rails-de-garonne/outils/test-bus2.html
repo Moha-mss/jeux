@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Test du flux des bus</title><pre id="o"></pre><script>
+// Vérifie depuis une vraie page web le flux GPS des bus, les lignes et les tracés (open data Bordeaux Métropole).
+const o=document.getElementById('o'),say=t=>o.textContent+=t+'\n',H='https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/';
+const get=async(p)=>{const t=performance.now(),r=await fetch(H+p),s=await r.text();let j=null;try{j=JSON.parse(s)}catch(e){}say(`${p.slice(0,110)} : ${r.status}, ${s.length} car., ${Math.round(performance.now()-t)} ms`);if(!j||!r.ok)say(s.slice(0,300));return j};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),cut=x=>JSON.stringify(x).slice(0,1100);
+(async()=>{try{
+ const v=await get('sv_vehic_p/exports/json');say(v.length+' véhicules');const tr=v.filter(x=>[59,60,61,62,163,164].includes(x.rs_sv_ligne_a));say('trams '+tr.length);tr.slice(0,14).forEach(x=>say([x.gid,x.vehicule,x.rs_sv_ligne_a,x.sens,x.terminus,x.geo_point_2d.lat,x.geo_point_2d.lon,x.vitesse,x.retard,x.arret,x.etat,x.statut,x.geom_o,x.rs_sv_cours_a,x.rs_sv_arret_p_suiv,x.localise,x.mdate.slice(11,19)].join(' ')));
+ const li=await get('sv_ligne_a/exports/json');say(cut(li[0]));const by={};for(const l of li)by[l.bm_gid]=l;
+ const n={};for(const x of v){const l=by[x.rs_sv_ligne_a],k=l?l.bm_libelle:'?'+x.rs_sv_ligne_a;n[k]=(n[k]||0)+1}say(JSON.stringify(n));
+ const keep=li.filter(l=>/^(Lianes|BUS EXPRESS|Express|Bus Express)/i.test(l.bm_libelle||''));say('retenues '+keep.map(l=>l.bm_gid+'='+l.bm_libelle).join(', '));
+ const ch=await get('sv_chem_l/records?limit=2&where=rs_sv_ligne_a='+keep[0].bm_gid);say(JSON.stringify(ch.results.map(c=>({...c,geo_shape:c.geo_shape?.geometry?.coordinates?.length}))).slice(0,1500));
+ const all=await get(`sv_chem_l/exports/json?select=gid,libelle,sens,vehicule,rs_sv_ligne_a,geo_shape&where=rs_sv_ligne_a in (${keep.map(l=>l.bm_gid).join(',')})`);if(all){say(all.length+' tracés');all.slice(0,60).forEach(c=>{const g=c.geo_shape?.geometry;say([c.gid,c.libelle,c.sens,c.vehicule,c.rs_sv_ligne_a,g?.type,g?.coordinates?.length].join(' | '))})}
+ const ar=await get('sv_arret_p/records?limit=1');say(cut(ar.results[0]));
+ let last=null;for(let i=0;i<7;i++){const w=await(await fetch(H+'sv_vehic_p/exports/json')).json(),m=new Map(w.map(x=>[x.gid,x]));if(last){let mv=0,c=0,tm=0,tc=0;for(const[k,x]of m){const y=last.get(k);if(y){const T=[59,60,61,62,163,164].includes(x.rs_sv_ligne_a);if(T)tc++;c++;if(x.geo_point_2d.lon!==y.geo_point_2d.lon||x.geo_point_2d.lat!==y.geo_point_2d.lat){mv++;if(T)tm++}}}say(`+${i*5} s : ${mv} bougés sur ${c}, trams ${tm} sur ${tc}, mdate max ${w.map(x=>x.mdate||'').sort().at(-1)}`)}last=m;await wait(5000)}
+}catch(e){say('ERREUR '+e)}say('FIN')})();
+</script></html>
