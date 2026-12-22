@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><title>Test du flux en direct</title><pre id="o"></pre><script src="../direct.js"></script><script>
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Test du flux en direct</title><pre id="o"></pre><script src="../direct.js?v=2"></script><script>
 // Contrôle sur les vraies données : combien de courses la carte sait placer, et les passages à une station (?s=Quinconces).
 const o=document.getElementById('o'),say=t=>o.textContent+=t+'\n';
 (async()=>{const D=await(await fetch('../tram-data.json')).json(),name=i=>D.stations[i][0],now=Date.now()/1000,st=new URLSearchParams(location.search).get('s')||'Quinconces',next=[];
