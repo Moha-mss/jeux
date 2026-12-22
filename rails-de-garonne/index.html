@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rails de Garonne</title>
+<title>BusTramSuivi : les trams de Bordeaux en direct, en 3D</title>
+<meta name="description" content="Vois où est ton tram, suis-le dans la ville et envoie le lien à celui qui t'attend. Gratuit, sans installation.">
+<meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="BusTramSuivi">
+<meta property="og:title" content="BusTramSuivi : les trams de Bordeaux en direct, en 3D"><meta property="og:description" content="Vois où est ton tram, suis-le dans la ville et envoie le lien à celui qui t'attend. Gratuit, sans installation.">
+<meta property="og:url" content="https://moha-mss.github.io/jeux/rails-de-garonne/"><meta property="og:image" content="https://moha-mss.github.io/jeux/rails-de-garonne/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte 3D de Bordeaux avec les trams en circulation">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23007fb0'/%3E%3Crect x='9' y='5' width='14' height='19' rx='4' fill='%23fff'/%3E%3Crect x='11.5' y='8' width='9' height='7' rx='1.5' fill='%23007fb0'/%3E%3Cpath d='M12 24l-3 4M20 24l3 4' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Carte 3D interactive du tram de Bordeaux : les lignes A à F, 135 stations, la Garonne et des trams animés selon les horaires en temps réel de Bordeaux Métropole (ou simulés si le flux ne répond pas). On touche un tram pour le suivre, une station pour voir les prochains passages, et on calcule un trajet de station à station. Ville en relief claire aux couleurs du réseau, vrais bâtiments, trams en couleur avec phares et prochain arrêt. Carte de métro, plan de transport, live transit map.">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -29,7 +35,7 @@ h1,h2,p{margin:0}
 #rate{height:36px;min-width:52px;margin-left:8px;border-radius:18px;background:var(--raise);color:var(--deep);font-weight:800;font-size:14px}
 #sim{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;color:var(--soft)}
 #sim.on{color:#1d7a34}#sim.on::before{background:#35b24a;animation:beat 2s infinite}@keyframes beat{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){#sim.on::before{animation:none}}
-#rate[hidden]{display:none}.late{font-size:13px;font-weight:700;color:#1d7a34;margin-top:2px}.late.bad{color:#c1005f}
+#rate[hidden]{display:none}.late{font-size:13px;font-weight:700;color:#1d7a34;margin-top:2px}.late.bad{color:#c1005f}.meet{font-weight:800;color:#b80068;margin:4px 0;font-size:16px}.stops{max-height:38vh;overflow:auto;margin:4px 0}.stops button{display:flex;width:100%;min-height:46px;align-items:center;text-align:left;border-top:1px solid #dfe8ec;padding:0 4px}.stops span{flex:1}.copy{width:100%;font-size:16px;padding:12px;border:2px solid #cfdde3;border-radius:12px;margin:10px 0}
 #sim::before{content:"";width:9px;height:9px;border-radius:50%;background:#f28705}
 #top .ic{width:44px;height:44px;display:grid;place-items:center;color:var(--deep)}
 </style>
@@ -96,7 +102,7 @@ h1,h2,p{margin:0}
 </style>
 <section id="sheet" aria-label="Recherche et détails">
   <button id="grab" aria-label="Réduire ou agrandir le panneau"></button>
-  <div id="find"><h1 id="name">Rails de Garonne</h1>
+  <div id="find"><h1 id="name">BusTramSuivi</h1>
     <form id="f" role="search"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#085d82" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="q" autocomplete="off" placeholder="Rechercher une station" aria-label="Rechercher une station"><button type="button" id="clear" aria-label="Effacer" hidden>&times;</button></form>
     <div id="sug" hidden></div>
     <div id="row"><div id="lines" role="group" aria-label="Isoler une ligne"></div><button id="go">Trajet</button></div></div>
@@ -597,10 +603,12 @@ const X='<button class="x" data-a="close" aria-label="Fermer">&times;</button>';
 const render=()=>{
   $('clock').textContent=hhmm(T);if((sel||trip)&&(sel||trip)!==opened)document.body.classList.remove('mini');opened=sel||trip;document.body.classList.toggle('detail',!!(sel||trip)&&!document.body.classList.contains('searching'));
   if(sel?.type==='tram'){const v=fresh(sel.run),s=v?.s||sel.s;if(!v||T>v.a.at(-1)+20){const id=s.stops.at(-1);follow=null;sel={type:'station',s:stations[id]};return render()}
-    sel.run=v;sel.s=s;const w=spot(v),nx=Math.min(w.stopped?w.i:w.i+1,s.stops.length-1),late=v.plan?Math.round((v.a[nx]-v.plan[nx])/60):0,rest=s.stops.map((id,i)=>i).filter(i=>i>(w.stopped?w.i-1:w.i)).slice(0,4);
-    put(`<div class="head">${pill(s.line)}<div><h2>${s.dest}</h2><p class="sub">${w.stopped?'À quai : '+stations[s.stops[w.i]].name:'Prochain arrêt : '+stations[s.stops[w.i+1]].name}</p>${v.plan&&w.i+w.stopped>0?`<p class="late ${late>1?'bad':''}">${late>1?late+' min de retard':late<-1?-late+" min d'avance":"À l'heure"}</p>`:''}</div>${X}</div>
+    sel.run=v;sel.s=s;if(asking){const n=s.stops.map((_,i)=>i).filter(i=>v.a[i]>T+30);put(`<div class="head">${pill(s.line)}<div><h2>Où descends-tu ?</h2><p class="sub">La personne verra ton heure d'arrivée.</p></div><button class="x" data-a="unask" aria-label="Retour">&times;</button></div>
+    <div class="acts"><button data-a="sharenow">Sans préciser</button></div><div class="stops">${n.map(i=>`<button data-stop="${i}"><span>${stations[s.stops[i]].name}</span><b>${hhmm(v.a[i])}</b></button>`).join('')}</div>`);return}
+    const w=spot(v),nx=Math.min(w.stopped?w.i:w.i+1,s.stops.length-1),late=v.plan?Math.round((v.a[nx]-v.plan[nx])/60):0,rest=s.stops.map((id,i)=>i).filter(i=>i>(w.stopped?w.i-1:w.i)).slice(0,4);
+    put(`<div class="head">${pill(s.line)}<div><h2>${s.dest}</h2><p class="sub">${w.stopped?'À quai : '+stations[s.stops[w.i]].name:'Prochain arrêt : '+stations[s.stops[w.i+1]].name}</p>${guest?.key===v.key&&guest.stop!==null&&s.stops.includes(guest.stop)?`<p class="meet">${v.a[s.stops.indexOf(guest.stop)]>T?'Arrive à '+stations[guest.stop].name+' vers '+hhmm(v.a[s.stops.indexOf(guest.stop)])+', '+mins(v.a[s.stops.indexOf(guest.stop)]-T):'Arrivé à '+stations[guest.stop].name}</p>`:''}${v.plan&&w.i+w.stopped>0?`<p class="late ${late>1?'bad':''}">${late>1?late+' min de retard':late<-1?-late+" min d'avance":"À l'heure"}</p>`:''}</div>${X}</div>
     <ul class="next" style="--c:${COLOR[s.line]}">${rest.map(i=>`<li><span>${stations[s.stops[i]].name}</span><b>${v.a[i]<=T?'à quai':mins(v.a[i]-T)}</b></li>`).join('')}</ul>
-    <div class="acts"><button class="main" data-a="follow">${follow===sel.key?'Arrêter de suivre':'Suivre ce tram'}</button></div>`)}
+    <div class="acts"><button class="main" data-a="follow">${follow===sel.key?'Arrêter de suivre':'Suivre ce tram'}</button>${v.plan?'<button data-a="share">Suis mon tram</button>':''}</div>${said?`<p class="sub" role="status">${said}</p>`:''}`)}
   else if(sel?.type==='station'){const s=sel.s,rows=boards(s);
     put(`<div class="head"><div><h2>${s.name}</h2><p class="sub">${live()?'Prochains passages en temps réel':'Prochains passages simulés'}</p></div>${X}</div>
     <div class="acts"><button class="main" data-a="to">Y aller</button><button data-a="from">Partir d'ici</button></div>
@@ -612,29 +620,39 @@ const render=()=>{
     ${l.map(v=>`<div class="row">${pill(v.s.line)}<span>${stations[v.s.stops[v.i]].name} vers <b style="white-space:normal">${stations[v.s.stops[v.j]].name}</b><br><small>Direction ${v.s.dest}, ${v.j-v.i} arrêt${v.j-v.i>1?'s':''}</small></span><b>${hhmm(v.dep)}</b></div>`).join('')}</div>
     <div class="acts"><button data-a="swap">Inverser</button><button data-a="again">Partir maintenant</button></div>`:trip.from!=null&&trip.to!=null&&trip.from!==trip.to?'<p class="sub">Aucun tram annoncé pour ce trajet dans les deux prochaines heures.</p>':trip.from!=null&&trip.from===trip.to?'<p class="sub">Le départ et l\'arrivée sont la même station.</p>':''}`)}
   else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div>${live()?'<p style="margin:10px 0">Horaires en temps réel de Bordeaux Métropole (open data), relus toutes les 25 secondes. Entre deux arrêts, la position de chaque tram est estimée : le flux ne donne pas de GPS.</p>':'<p style="margin:10px 0">Mode simulé : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p>'}<p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : celles du réseau. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
-  else put(`<p class="sub">${feed==='wait'?'Lecture des horaires en direct...':live()?(trams.length?trams.length+' trams en circulation':'Aucun tram en circulation')+(solo?' sur la ligne '+solo:'')+'. Touchez un tram ou une station.'+(missing.length?' Sans nouvelles : ligne '+missing.join(', ')+'.':''):trams.length+' trams simulés'+(solo?' sur la ligne '+solo:'')+(asked?'. Le direct ne répond pas, nouvel essai en cours.':'. Touchez un tram ou une station.')}</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
+  else put(`${guest?.state==='gone'?'<p class="meet">Le tram partagé est arrivé, ou le lien a expiré.</p>':''}<p class="sub">${feed==='wait'?'Lecture des horaires en direct...':live()?(trams.length?trams.length+' trams en circulation':'Aucun tram en circulation')+(solo?' sur la ligne '+solo:'')+'. Touchez un tram ou une station.'+(missing.length?' Sans nouvelles : ligne '+missing.join(', ')+'.':''):trams.length+' trams simulés'+(solo?' sur la ligne '+solo:'')+(asked?'. Le direct ne répond pas, nouvel essai en cours.':'. Touchez un tram ou une station.')}</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
 const boards=st=>{const by=new Map();services().forEach(v=>{const i=v.stops.indexOf(st.id);if(i<0||i===v.stops.length-1||!visible(v.line))return;const k=v.line+v.dest,o=by.get(k)||[v,[]];by.set(k,o);
   if(v.runs)v.runs.forEach(q=>{if(q.d[i]>T)o[1].push(q.a[i]-T)});else{const k0=nextK(v,i,T);for(let n=0;n<3;n++)o[1].push(simRun(v,k0+n).a[i]-T)}});
   return[...by.values()].map(([v,w])=>[v,w.sort((a,b)=>a-b).slice(0,3)]).filter(o=>o[1].length).sort((a,b)=>a[0].line<b[0].line?-1:a[0].line>b[0].line?1:a[1][0]-b[1][0])};
+const PAGE='https://moha-mss.github.io/jeux/rails-de-garonne/',HERE=/^http/.test(location.protocol)&&!/claude/.test(location.hostname)?location.origin+location.pathname:PAGE;
+let asking=false,said='',guest=null;
+{const q=new URLSearchParams(location.search);if(q.get('tram')){const n=q.get('stop');guest={key:q.get('tram'),stop:n!==null&&stations[+n]?+n:null,end:+q.get('fin')||0,state:'wait'}}}
+const shareRun=async i=>{const v=fresh(sel.run),s=v.s,q=new URLSearchParams({tram:v.key,fin:Math.round((v.a.at(-1)+MID)/60)});if(i!=null)q.set('stop',s.stops[i]);
+  const url=HERE+'?'+q,text=`Je suis dans le tram ${s.line} vers ${s.dest}.`+(i!=null?` J'arrive à ${stations[s.stops[i]].name} vers ${hhmm(v.a[i])}.`:'')+' Suis-moi en direct :';asking=false;
+  try{if(navigator.share)await navigator.share({title:'Suis mon tram',text,url});else{await navigator.clipboard.writeText(text+' '+url);said='Lien copié. Colle-le dans un message.'}}catch(e){if(e.name!=='AbortError'){said='';put(`<div class="head"><div><h2>Ton lien</h2></div>${X}</div><p class="sub">Copie-le et envoie-le :</p><input readonly class="copy" value="${url}" onfocus="this.select()">`);return}}
+  render();layout();if(said)setTimeout(()=>{said='';render();layout()},5000)};
+// a visitor who opens a shared link lands on that tram
+const welcome=()=>{if(!guest||guest.state!=='wait')return;const v=liveBy.get(guest.key),past=guest.end&&Date.now()/60000>guest.end+1;if(v&&!past&&v.a[0]<=T&&T<=v.a.at(-1)+20){guest.state='on';ride({key:v.key,s:v.s,run:v})}else{guest.state=v&&!past&&v.a[0]>T?'wait':'gone'}};
 const byName=n=>stations.find(s=>s.name===n).id;
 const center=(s,z=.3)=>{follow=null;want.x=s.x;want.y=s.y;want.s=Math.max(want.s,z)};
 const pick=s=>{document.body.classList.remove('mini');trip=null;sel={type:'station',s};center(s);render();layout()};
 let chase=false;                       // the camera looks along the street until the viewer turns it
-const ride=o=>{document.body.classList.remove('mini');trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,run:o.run};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
+const ride=o=>{asking=false;said='';document.body.classList.remove('mini');trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,run:o.run};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
 const go=()=>{trip.legs=null;if(trip.from!=null&&trip.to!=null&&trip.from!==trip.to){trip.t=T;trip.legs=plan(trip.from,trip.to,T);if(!trip.legs){render();layout();return}
   const ids=trip.legs.flatMap(l=>l.s.stops.slice(l.i,l.j+1)).map(i=>stations[i]),xs=ids.map(s=>s.x),ys=ids.map(s=>s.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
   render();layout();const w=(wide()?VW-460:VW-60)*.7,h=Math.max(160,VH-sheetH-160)*.85;follow=null;Object.assign(want,{x:(a+b)/2,y:(c+d)/2,b:0,t:.8,s:clamp(Math.min(w/(b-a+400),h/((d-c+400)*.8)),SMIN,.4)});solo=null;chips()}else{render();layout()}};
 let mode=null;
 const ask=m=>{mode=m;document.body.classList.remove('detail');document.body.classList.add('searching');$('q').value='';$('q').placeholder={from:'Station de départ',to:"Station d'arrivée"}[m]||'Rechercher une station';$('q').focus();suggest()};
 const acts={
-  close(){if(trip&&sel?.type!=='info')trip=null;sel=null;follow=null},
+  share(){asking=true},unask(){asking=false},sharenow(){shareRun(null)},
+  close(){asking=false;if(trip&&sel?.type!=='info')trip=null;sel=null;follow=null},
   follow(){follow=follow===sel.key?null:sel.key;chase=!calm&&!!follow},
   to(){trip={from:null,to:sel.s.id};sel=null;go();ask('from')},from(){trip={from:sel.s.id,to:null};sel=null;go();ask('to')},
   plan(){trip={from:null,to:null};sel=null;go();ask('from')},pickfrom(){ask('from')},pickto(){ask('to')},
   swap(){[trip.from,trip.to]=[trip.to,trip.from];go()},again(){go()},
   demo(){trip={from:byName('Mérignac Aéroport'),to:byName('Gare Saint-Jean')};go()},
   ride(){const c=trams.filter(o=>o.w.d>2500&&o.w.d<o.s.r.len.at(-1)-2500).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));if(c[0])ride(c[0])}};
-body.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a){acts[a]();render();layout()}});
+body.addEventListener('click',e=>{const st=e.target.closest('[data-stop]');if(st){shareRun(+st.dataset.stop);return}const a=e.target.closest('[data-a]')?.dataset.a;if(a){acts[a]();render();layout()}});
 $('go').onclick=()=>{acts.plan();render();layout()};
 $('info').onclick=()=>{sel=sel?.type==='info'?null:{type:'info'};follow=null;render();layout()};
 
@@ -682,7 +700,7 @@ const poll=async()=>{if(busyNet||document.hidden||!window.DIRECT)return;busyNet=
   // every answer lists the next half hour; one in ten lists everything, for the trip planner
   await Promise.all([0,1,2,3].map(async()=>{while(jobs.length){const[l,d]=jobs.shift();try{const q=await DIRECT.one(l,d,full?'':'&PreviewInterval=PT30M'),m=full||!store[l+d]?new Map():store[l+d];q.runs.forEach(v=>m.set(v.id,v));store[l+d]=m;if(q.at&&Math.abs(q.at-Date.now()/1000)>4)skew=q.at-Date.now()/1000;heard[l+d]=realT();good++}catch(e){}}}));
   busyNet=false;if(good){polls++;absorb()}
-  const alive=Object.values(heard).some(t=>realT()-t<180);if(asked)enter(alive?'live':'sim');render()};
+  const alive=Object.values(heard).some(t=>realT()-t<180);if(asked)enter(alive?'live':'sim');if(live())welcome();render()};
 $('sim').onclick=()=>{if(feed==='wait')return;asked=!live();if(asked){$('sim').textContent='Connexion';poll()}else enter('sim')};
 const listen=()=>{badge();if(window.DIRECT)poll();else{enter('sim')}setInterval(()=>{if(asked)poll()},25000);setTimeout(()=>{if(feed==='wait')enter('sim')},9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&asked)poll()})};
 

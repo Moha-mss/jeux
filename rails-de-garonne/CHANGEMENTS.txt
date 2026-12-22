@@ -89,6 +89,15 @@ QUESTIONS OUVERTES
 JOURNAL
 --------------------------------------------------
 
+2026-12-22 12:25 - Nouveau nom BusTramSuivi, aperçu du lien, « Suis mon tram » (Claude)
+- Nom choisi par Mohammed. Le dossier et l'adresse restent rails-de-garonne/ pour ne casser aucun lien.
+- Aperçu quand on partage la page : titre, texte et image partage.jpg (1200x630).
+- Bouton « Suis mon tram » dans la fiche d'un tram en direct : on choisit où on descend, puis on envoie le lien.
+  Le lien contient la course, l'arrêt et une date de fin, aucune donnée sur la personne.
+- Celui qui l'ouvre arrive sur le tram, avec l'heure d'arrivée. Lien périmé : un message le dit.
+- Vérifié avec un flux de test : envoi, ouverture, lien périmé.
+- Non vérifié : partage depuis un vrai téléphone, aperçu dans WhatsApp et X.
+
 2026-12-22 12:05 - Temps réel (Claude)
 - Demande de Mohammed : utiliser les vraies données.
 - direct.js lit estimated-timetable pour les 6 lignes et les 2 sens, toutes les 25 secondes, sans serveur relais.
