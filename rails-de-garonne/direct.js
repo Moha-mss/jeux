@@ -12,4 +12,18 @@ window.DIRECT=(()=>{
       calls:(x.EstimatedCalls?.EstimatedCall||[]).map(c=>({name:c.StopPointName?.[0]?.value||'',off:!!c.Cancellation||c.DepartureStatus==='cancelled'||c.ArrivalStatus==='cancelled',aa:sec(c.AimedArrivalTime),a:sec(c.ExpectedArrivalTime),ad:sec(c.AimedDepartureTime),d:sec(c.ExpectedDepartureTime)}))}))};
   const one=async(line,dir,extra='')=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),15000);
     try{const r=await fetch(`${BASE}&LineRef=bordeaux:Line:${REF[line]}:LOC&DirectionRef=${dir}${extra}`,{signal:c.signal});if(!r.ok)throw Error(r.status);const j=await r.json();return{at:sec(find(j,'ResponseTimestamp')),runs:parse(j,line)}}finally{clearTimeout(k)}};
-  return{LINES:Object.keys(REF),one,parse,find}})();
+  // ---------- from the feed to the map ----------
+  const ALIAS={'gare pessac alouette':'gare de pessac alouette','arts metiers':'arts et metiers','paul doumer':'place paul doumer','parc des expositions':'parc des expositions stade','aeroport':'merignac aeroport'};
+  const norm=n=>{const k=n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return ALIAS[k]||k};
+  // places a run on the service (one track, one direction) that serves its stops in order
+  const place=(run,svcs,name)=>{const calls=run.calls.filter(c=>!c.off&&(c.ad??c.aa)!=null);if(run.off||calls.length<2)return null;let win=null;
+    for(const s of svcs){if(s.line!==run.line)continue;const names=s.names||(s.names=s.stops.map(i=>norm(name(i)))),ix=[],cs=[];let from=0;
+      for(const c of calls){const j=names.indexOf(norm(c.name),from);if(j<0)continue;ix.push(j);cs.push(c);from=j+1}
+      if(ix.length>1&&(!win||ix.length>win.ix.length))win={s,ix,cs,lost:calls.length-ix.length}}
+    return win};
+  // arrival and departure at each stop: real or expected time first, else the plan plus the last known delay
+  const times=(cs,travel)=>{const n=cs.length,a=[],d=[],plan=cs.map(c=>c.aa??c.ad);let late=0;
+    cs.forEach((c,i)=>{const pa=c.aa??c.ad,pd=c.ad??c.aa;a[i]=c.a??pa+late;if(i)a[i]=Math.max(a[i],d[i-1]+5);d[i]=Math.max(c.d??pd+late,a[i]+(i<n-1?15:0));if(!i)d[0]=c.d??c.a??pd;if((c.d??c.a)!=null)late=(c.d??c.a)-(c.d!=null?pd:pa)});
+    if(a[1]-d[0]>travel(0)*2.5+60)d[0]=a[1]-travel(0)*1.3;      // a stale first departure: the tram was still waiting at the terminus
+    a[0]=d[0]-60;return{a,d,plan}};
+  return{LINES:Object.keys(REF),one,parse,find,norm,place,times}})();

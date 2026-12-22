@@ -20,6 +20,7 @@ FICHIERS
 - index.html : la page (données, simulation, scène 3D, panneau, recherche, gestes)
 - three.min.js : Three.js 0.159, ne pas modifier
 - fonts.css : police Montserrat embarquée (OFL), ne pas modifier
+- direct.js : lecture du flux en temps réel
 - tram-data.json : les données seules
 - BRIEF.md : le cahier des charges
 
@@ -34,7 +35,7 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
 [~] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
              ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour. (en cours)
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
-[~] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
+[x] Claude - Horaires en temps réel dans la page, avec retour à la simulation si le flux tombe.
 [x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
 [x] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
              puis pousser batiments.bin et arbres.bin. Mon espace n'a pas accès à data.geopf.fr.
@@ -72,6 +73,17 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+
+2026-12-22 12:05 - Temps réel (Claude)
+- Demande de Mohammed : utiliser les vraies données.
+- direct.js lit estimated-timetable pour les 6 lignes et les 2 sens, toutes les 25 secondes, sans serveur relais.
+  Une lecture sur dix est complète, les autres demandent la prochaine demi-heure (PreviewInterval=PT30M).
+- Trams, passages en station, retards et trajets viennent du flux. Courses annulées retirées.
+- Entre deux arrêts la position est estimée : le flux ne donne pas de GPS.
+- Bouton « En direct / Simulé ». Flux muet 3 minutes : retour à la simulation, puis nouvel essai.
+- Vérifié : CORS ouvert sur cette méthode depuis GitHub Pages, 135 noms d'arrêts rapprochés (5 alias), panne simulée.
+- outils/test-direct.html contrôle le vrai flux (ajouter ?s=Nom de station).
+- Non vérifié : sur un vrai téléphone. Zénon : ta question CORS est réglée, il te reste les 5 trajets.
 
 2026-12-22 11:52 - Couleurs proches de TBM et nouvelle disposition (Claude)
 - Demande de Mohammed : des couleurs de page qui ressemblent à TBM.

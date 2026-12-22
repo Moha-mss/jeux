@@ -1,11 +1,11 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><title>Test du flux en direct</title><pre id="o"></pre><script src="../direct.js"></script><script>
-// Vérifie depuis une vraie page web que le flux répond, les noms d'arrêts, sa taille et son rythme.
-const o=document.getElementById('o'),say=t=>o.textContent+=t+'\n',B='https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/estimated-timetable.json?AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt&LineRef=bordeaux:Line:59:LOC&DirectionRef=0';
-(async()=>{const now=Date.now()/1000;say('t0 '+Math.floor(now));
- for(const l of DIRECT.LINES)for(const d of[0,1]){const{runs}=await DIRECT.one(l,d),seen=new Set();for(const r of runs){const k=r.calls.map(c=>c.name).join('|');if(!seen.has(k)){seen.add(k);say(`P ${l}${d} ${k}`)}}
-  const r=runs.filter(r=>!r.off&&r.calls.at(-1).ad>now)[1];if(r)say(`T ${l}${d} `+r.calls.map(c=>[c.aa,c.a,c.ad,c.d].map(v=>v==null?'x':Math.round(v-now)).join(',')).join(' '))
-  const c=runs.find(r=>r.off);if(c)say(`X ${l}${d} partielles ${c.calls.map(q=>+q.off).join('')}`)}
- for(const x of['','&PreviewInterval=PT30M','&MaximumStopVisits=2','&StartTime='+new Date().toISOString()])try{const s=await(await fetch(B+x)).text();say('taille '+x.slice(0,24)+' '+s.length)}catch(e){say(x+' '+e)}
- let last='';for(let i=0;i<14;i++){const s=(await(await fetch(B)).text()).replace(/"ResponseTimestamp":"[^"]+"/g,'');say(Math.round(Date.now()/1000-now)+' s '+(s===last?'identique':'change'));last=s;await new Promise(r=>setTimeout(r,5000))}
- say('FIN')})();
+// Contrôle sur les vraies données : combien de courses la carte sait placer, et les passages à une station (?s=Quinconces).
+const o=document.getElementById('o'),say=t=>o.textContent+=t+'\n';
+(async()=>{const D=await(await fetch('../tram-data.json')).json(),name=i=>D.stations[i][0],now=Date.now()/1000,st=new URLSearchParams(location.search).get('s')||'Quinconces',next=[];
+ const svcs=D.routes.flatMap(r=>[r.stops,[...r.stops].reverse()].map(stops=>({line:r.line,stops})));say(new Date().toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris'}));let sum=0;
+ for(const l of DIRECT.LINES)for(const d of[0,1])try{const{runs}=await DIRECT.one(l,d);let ok=0,off=0,bad=0,lost=0,on=0,odd=0;
+  for(const r of runs){if(r.off||r.calls.every(c=>c.off)){off++;continue}const f=DIRECT.place(r,svcs,name);if(!f){bad++;continue}ok++;lost+=f.lost;const q=DIRECT.times(f.cs,()=>90);if(q.a.some((t,i)=>i&&t<q.d[i-1]))odd++;if(q.a[0]<=now&&q.a.at(-1)>=now)on++;
+   const i=f.ix.findIndex(j=>name(f.s.stops[j])===st);if(i>=0&&i<f.ix.length-1&&q.d[i]>now)next.push([l,name(f.s.stops[f.ix.at(-1)]),(q.a[i]-now)/60])}
+  sum+=on;say(`${l}${d} ${runs.length} courses, placées ${ok}, annulées ${off}, non placées ${bad}, arrêts perdus ${lost}, heures incohérentes ${odd}, en circulation ${on}`)}catch(e){say(l+d+' ERREUR '+e)}
+ say('trams en circulation '+sum);say(st);next.sort((a,b)=>a[2]-b[2]).slice(0,14).forEach(n=>say(`  ${n[0]} ${n[1]} ${n[2].toFixed(1)} min`));say('FIN')})();
 </script></html>

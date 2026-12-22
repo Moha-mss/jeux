@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rails de Garonne</title>
-<meta name="claude:search" content="Carte 3D interactive du tram de Bordeaux : les lignes A à F, 135 stations, la Garonne et des trams animés selon un horaire simulé. On touche un tram pour le suivre, une station pour voir les prochains passages, et on calcule un trajet de station à station. Ville en relief claire aux couleurs du réseau, vrais bâtiments, trams en couleur avec phares et prochain arrêt. Carte de métro, plan de transport, live transit map.">
+<meta name="claude:search" content="Carte 3D interactive du tram de Bordeaux : les lignes A à F, 135 stations, la Garonne et des trams animés selon les horaires en temps réel de Bordeaux Métropole (ou simulés si le flux ne répond pas). On touche un tram pour le suivre, une station pour voir les prochains passages, et on calcule un trajet de station à station. Ville en relief claire aux couleurs du réseau, vrais bâtiments, trams en couleur avec phares et prochain arrêt. Carte de métro, plan de transport, live transit map.">
 <link rel="stylesheet" href="fonts.css">
 <style>
 :root{color-scheme:light;--bg:#dfe8ec;--panel:#fff;--raise:#eaf3f7;--ink:#16242c;--soft:#566771;--stone:#007fb0;--deep:#085d82;--pink:#e1007f}
@@ -27,13 +27,15 @@ h1,h2,p{margin:0}
 #top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;max-width:420px;z-index:3;display:flex;align-items:center;background:var(--panel);border-radius:16px;box-shadow:0 3px 14px #0b3a5030;height:52px;padding:0 4px 0 16px}
 #clock{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 #rate{height:36px;min-width:52px;margin-left:8px;border-radius:18px;background:var(--raise);color:var(--deep);font-weight:800;font-size:14px}
-#sim{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;color:var(--soft)}
+#sim{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;color:var(--soft)}
+#sim.on{color:#1d7a34}#sim.on::before{background:#35b24a;animation:beat 2s infinite}@keyframes beat{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){#sim.on::before{animation:none}}
+#rate[hidden]{display:none}.late{font-size:13px;font-weight:700;color:#1d7a34;margin-top:2px}.late.bad{color:#c1005f}
 #sim::before{content:"";width:9px;height:9px;border-radius:50%;background:#f28705}
 #top .ic{width:44px;height:44px;display:grid;place-items:center;color:var(--deep)}
 </style>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="map" tabindex="0" role="application" aria-label="Carte 3D des trams de Bordeaux. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
-<div id="top"><span id="clock">--:--</span><button id="rate" aria-label="Vitesse de la simulation">&times;20</button><span id="sim">Simulé</span><button class="ic" id="north" aria-label="Remettre le nord en haut"><svg id="needle" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 4l4 10h-8z" fill="#e1007f"/><path d="M15 26l4-10h-8z" fill="currentColor" opacity=".35"/></svg></button><button class="ic" id="info" aria-label="À propos"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="12"/><path d="M14 12.5v7.5" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="8.4" r="1" fill="currentColor"/></svg></button></div>
+<div id="top"><span id="clock">--:--</span><button id="rate" aria-label="Vitesse de la simulation">&times;20</button><button id="sim" aria-label="Basculer entre direct et simulation">Connexion</button><button class="ic" id="north" aria-label="Remettre le nord en haut"><svg id="needle" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 4l4 10h-8z" fill="#e1007f"/><path d="M15 26l4-10h-8z" fill="currentColor" opacity=".35"/></svg></button><button class="ic" id="info" aria-label="À propos"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="12"/><path d="M14 12.5v7.5" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="8.4" r="1" fill="currentColor"/></svg></button></div>
 
 <style>
 #ctl{position:fixed;right:12px;bottom:200px;display:grid;gap:2px;background:var(--panel);border-radius:14px;z-index:2;color:var(--deep);box-shadow:0 3px 14px #0b3a5030}
@@ -102,6 +104,7 @@ h1,h2,p{margin:0}
 </section>
 
 <script src="three.min.js"></script>
+<script src="direct.js"></script>
 <script>
 {
 if(!window.THREE||!document.createElement('canvas').getContext('webgl2'))document.getElementById('body').innerHTML='<h1>La 3D ne peut pas démarrer</h1><p class="sub">Ce navigateur bloque WebGL ou le fichier three.min.js manque à côté de la page. Rechargez la page ou essayez un autre navigateur.</p>';
@@ -285,14 +288,28 @@ routes.forEach((r,ri)=>[0,1].forEach(dir=>{
   const arr=stops.map((_,i)=>Math.abs(dist[i]-dist[0])/SPEED+Math.max(0,i)*DWELL);
   const s={id:svcs.length,r,dir,line:r.line,stops,dist,arr,T:arr.at(-1),dest:stations[stops.at(-1)].name,phase:(ri*167+dir*290)%HEAD};
   stops.forEach((id,i)=>{if(i<stops.length-1)stations[id].svcs.push([s,i])});svcs.push(s)}));
-const where=(s,e)=>{let i=0;while(i<s.arr.length-2&&s.arr[i+1]<=e)i++;const go=s.arr[i]+DWELL;
-  return{i,d:e<go?s.dist[i]:lerp(s.dist[i],s.dist[i+1],clamp((e-go)/(s.arr[i+1]-go),0,1)),stopped:e<go}};
-const nextK=(s,i,t)=>Math.ceil((t-s.phase-s.arr[i]-DWELL)/HEAD),leave=(s,i,k)=>s.phase+k*HEAD+s.arr[i]+DWELL;
+const nextK=(s,i,t)=>Math.ceil((t-s.phase-s.arr[i]-DWELL)/HEAD);
 
 let opened=null;   // what the panel last opened on: anything new unfolds it
 /* ---------- clock ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const now=new Date();let T=86400*7+now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),speed=calm?1:20;
+// T counts seconds from midnight in Bordeaux, one week ahead so that it never goes below zero
+const paris=new Date().toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hourCycle:'h23'}).split(':').map(Number);
+const MID=Math.floor(Date.now()/1000)-paris[0]*3600-paris[1]*60-paris[2]-86400*7;let skew=0;
+const realT=()=>Date.now()/1000+skew-MID;let T=realT(),speed=calm?1:20;
+
+/* ---------- runs: one tram trip, simulated or read from the live feed ---------- */
+// a run is {key, s: service, a: [arrival], d: [departure]} ; feed: wait (first call), live, sim
+let feed='wait',asked=true,liveRuns=[],liveSvcs=[],liveBy=new Map(),missing=[];
+const simBy=new Map(),simRun=(s,k)=>{const key=s.id+':'+k;let v=simBy.get(key);if(!v){if(simBy.size>4000)simBy.clear();const t=s.phase+k*HEAD;v={key,s,a:s.arr.map(x=>x+t),d:s.arr.map(x=>x+t+DWELL)};simBy.set(key,v)}return v};
+const live=()=>feed==='live';
+const running=()=>feed==='wait'?[]:live()?liveRuns.filter(v=>v.a[0]<=T&&v.a.at(-1)+20>=T):svcs.flatMap(s=>{const o=[];for(let k=Math.ceil((T-s.phase-s.T)/HEAD);k<=Math.floor((T-s.phase)/HEAD);k++)o.push(simRun(s,k));return o});
+const services=()=>live()?liveSvcs:svcs;
+const nextRun=(s,i,t)=>{if(!s.runs)return simRun(s,nextK(s,i,t));let w=null;for(const v of s.runs)if(v.d[i]>=t&&(!w||v.d[i]<w.d[i]))w=v;return w};
+const fresh=v=>v&&(live()?liveBy.get(v.key):v);
+const spot=v=>{const{a,d,s}=v,n=a.length;let i=0;while(i<n-2&&a[i+1]<=T)i++;const stopped=T<d[i];let x=stopped?s.dist[i]:lerp(s.dist[i],s.dist[i+1],clamp((T-d[i])/Math.max(1,a[i+1]-d[i]),0,1));
+  if(v.gap)x+=v.gap*Math.exp((v.since-performance.now())/2500);return{i,d:x,stopped}};       // a corrected position slides into place
+
 const hhmm=t=>{t=Math.floor(t/60)%1440;return String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 const mins=s=>s<45?"à l'approche":Math.max(1,Math.round(s/60))+' min';
 
@@ -479,7 +496,7 @@ const strand={};for(const l in COLOR)strand[l]='#'+new THREE.Color(COLOR[l]).ler
 const ribs=routes.flatMap(r=>{const q=ribbonGeo(r);return[Object.assign(ribbon(q,'#0c3f58',r.slot,.5,0,1),{line:r.line,bed:1}),Object.assign(ribbon(q,strand[r.line],r.slot,-.3,.12,2),{line:r.line}),Object.assign(ribbon(q,strand[r.line],r.slot,-.3,.12,3),{line:r.line,ghost:.5})]});
 ribs.forEach(m=>{if(m.ghost)m.material.depthTest=false});                // seen through the buildings
 let hot=[],hotKey='';
-const showTrip=()=>{const k=trip?.legs?.map(l=>l.s.id+'-'+l.k+'-'+l.i+'-'+l.j).join()||'';if(k===hotKey)return;hotKey=k;hot.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});hot=[];
+const showTrip=()=>{const k=trip?.legs?.map(l=>l.k.key+'-'+l.i+'-'+l.j).join()||'';if(k===hotKey)return;hotKey=k;hot.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});hot=[];
   trip?.legs?.forEach(l=>{const a=l.s.dist[l.i],b=l.s.dist[l.j],q=ribbonGeo(l.s.r,Math.min(a,b),Math.max(a,b));hot.push(ribbon(q,'#ffffff',l.s.r.slot,.6,.2,3),ribbon(q,COLOR[l.s.line],l.s.r.slot,.08,.3,4))})};
 
 /* ---------- articulated trams: five cars that bend with the track ---------- */
@@ -525,8 +542,8 @@ const draw=()=>{
     M.compose(tmp.set(X,Y,LZ*1.3),Q,V(r?th+1.6/s:.001,r?wd+1.6/s:.001,1.5));stBase.setMatrixAt(i,M);M.compose(tmp.set(X,Y,LZ*1.3+.8),Q,V(r?th:.001,r?wd:.001,1.6));stTop.setMatrixAt(i,M);stTop.setColorAt(i,C.set(on?'#e1007f':'#ffffff'))});
   stBase.instanceMatrix.needsUpdate=stTop.instanceMatrix.needsUpdate=stTop.instanceColor.needsUpdate=true;
   let nb=0,ng=0;const k=Math.max(clamp(s*250,13,74)/(44*s),1.25),wk=Math.max(k*1.3,LW*1.5/2.7),tz=LZ*1.2+rs*.34,n=[0,0];trams=[];halo.visible=false;
-  svcs.forEach(v=>{if(!visible(v.line))return;const k1=Math.floor((T-v.phase)/HEAD),k0=Math.ceil((T-v.phase-v.T)/HEAD);
-    for(let j=k0;j<=k1;j++){const w=where(v,T-v.phase-j*HEAD),o={s:v,k:j,w,key:v.id+':'+j},end=v.r.len.at(-1),half=CAR*2.5*k,d0=clamp(w.d,half,end-half);
+  running().forEach(run=>{const v=run.s;if(!visible(v.line))return;
+    {const w=spot(run),o={s:v,run,w,key:run.key},end=v.r.len.at(-1),half=CAR*2.5*k,d0=clamp(w.d,half,end-half);
       for(let c=-2;c<=2;c++){const q=point(v.r,d0+c*CAR*k),off=v.r.slot*LW*1.22+(v.dir?-1:1)*LW*.22,x=q.x+q.nx*off,y=q.y+q.ny*off,nose=Math.abs(c)===2;if(!c){o.x=x;o.y=y;o.p=P(x,y,LZ+3*k)}
         const set=sets[nose?0:1],i=n[nose?0:1]++;if(i>=NC)continue;M.compose(tmp.set(x,y,tz),Q.setFromAxisAngle(Z,q.h+(c===-2?Math.PI:0)),V(k,wk,wk));set.forEach(m=>m.setMatrixAt(i,M));set[0].setColorAt(i,paintC[v.line])}
       if(sel?.type==='tram'&&sel.key===o.key){halo.visible=true;halo.position.set(o.x,o.y,LZ*1.35+1);halo.scale.setScalar(half*1.2+4/s)}
@@ -564,14 +581,14 @@ const draw=()=>{
 const plan=(a,b,t0)=>{const N=stations.length;let prev=Array(N).fill(Infinity);prev[a]=t0;const best=[...prev],par=[];
   let win=null;
   for(let r=1;r<=4;r++){const cur=Array(N).fill(Infinity),pr=Array(N).fill(null);
-    svcs.forEach(s=>{let k=null,bi=-1;s.stops.forEach((id,i)=>{
-      if(k!==null){const t=s.phase+k*HEAD+s.arr[i];if(t<best[id]&&t<cur[id]){cur[id]=t;pr[id]={s,k,i:bi,j:i}}}
-      if(i<s.stops.length-1&&prev[id]<Infinity){const kk=nextK(s,i,prev[id]+(r>1?90:0));if(k===null||kk<k){k=kk;bi=i}}})});
+    services().forEach(s=>{let k=null,bi=-1;s.stops.forEach((id,i)=>{
+      if(k!==null){const t=k.a[i];if(t<best[id]&&t<cur[id]){cur[id]=t;pr[id]={s,k,i:bi,j:i}}}
+      if(i<s.stops.length-1&&prev[id]<Infinity){const kk=nextRun(s,i,prev[id]+(r>1?90:0));if(kk&&(!k||kk.d[i]<k.d[i])){k=kk;bi=i}}})});
     par[r]=pr;for(let i=0;i<N;i++)if(cur[i]<best[i])best[i]=cur[i];
     if(cur[b]<Infinity){const score=cur[b]+r*240;if(!win||score<win.score)win={r,score}}
     prev=cur}
   if(!win)return null;const legs=[];let at=b;for(let r=win.r;r>0;r--){const l=par[r][at];legs.unshift(l);at=l.s.stops[l.i]}
-  legs.forEach(l=>{l.dep=leave(l.s,l.i,l.k);l.arr=l.s.phase+l.k*HEAD+l.s.arr[l.j]});return legs};
+  legs.forEach(l=>{l.dep=l.k.d[l.i];l.arr=l.k.a[l.j]});return legs};
 
 /* ---------- panel ---------- */
 const body=$('body');let shown='';
@@ -579,29 +596,32 @@ const put=h=>{if(h===shown)return;shown=h;const y=body.scrollTop,f=body.contains
 const X='<button class="x" data-a="close" aria-label="Fermer">&times;</button>';
 const render=()=>{
   $('clock').textContent=hhmm(T);if((sel||trip)&&(sel||trip)!==opened)document.body.classList.remove('mini');opened=sel||trip;document.body.classList.toggle('detail',!!(sel||trip)&&!document.body.classList.contains('searching'));
-  if(sel?.type==='tram'){const e=T-sel.s.phase-sel.k*HEAD,s=sel.s;if(e>s.T){const id=s.stops.at(-1);follow=null;sel={type:'station',s:stations[id]};return render()}
-    const w=where(s,e),rest=s.stops.map((id,i)=>i).filter(i=>i>(w.stopped?w.i-1:w.i)).slice(0,4);
-    put(`<div class="head">${pill(s.line)}<div><h2>${s.dest}</h2><p class="sub">${w.stopped?'À quai : '+stations[s.stops[w.i]].name:'Prochain arrêt : '+stations[s.stops[w.i+1]].name}</p></div>${X}</div>
-    <ul class="next" style="--c:${COLOR[s.line]}">${rest.map(i=>`<li><span>${stations[s.stops[i]].name}</span><b>${s.arr[i]<=e?'à quai':mins(s.arr[i]-e)}</b></li>`).join('')}</ul>
+  if(sel?.type==='tram'){const v=fresh(sel.run),s=v?.s||sel.s;if(!v||T>v.a.at(-1)+20){const id=s.stops.at(-1);follow=null;sel={type:'station',s:stations[id]};return render()}
+    sel.run=v;sel.s=s;const w=spot(v),nx=Math.min(w.stopped?w.i:w.i+1,s.stops.length-1),late=v.plan?Math.round((v.a[nx]-v.plan[nx])/60):0,rest=s.stops.map((id,i)=>i).filter(i=>i>(w.stopped?w.i-1:w.i)).slice(0,4);
+    put(`<div class="head">${pill(s.line)}<div><h2>${s.dest}</h2><p class="sub">${w.stopped?'À quai : '+stations[s.stops[w.i]].name:'Prochain arrêt : '+stations[s.stops[w.i+1]].name}</p>${v.plan&&w.i+w.stopped>0?`<p class="late ${late>1?'bad':''}">${late>1?late+' min de retard':late<-1?-late+" min d'avance":"À l'heure"}</p>`:''}</div>${X}</div>
+    <ul class="next" style="--c:${COLOR[s.line]}">${rest.map(i=>`<li><span>${stations[s.stops[i]].name}</span><b>${v.a[i]<=T?'à quai':mins(v.a[i]-T)}</b></li>`).join('')}</ul>
     <div class="acts"><button class="main" data-a="follow">${follow===sel.key?'Arrêter de suivre':'Suivre ce tram'}</button></div>`)}
-  else if(sel?.type==='station'){const s=sel.s,rows=s.svcs.filter(([v])=>visible(v.line)).map(([v,i])=>{const k=nextK(v,i,T);return[v,leave(v,i,k)-T-DWELL]}).sort((a,b)=>a[0].line<b[0].line?-1:a[0].line>b[0].line?1:a[1]-b[1]);
-    put(`<div class="head"><div><h2>${s.name}</h2><p class="sub">Prochains passages simulés</p></div>${X}</div>
+  else if(sel?.type==='station'){const s=sel.s,rows=boards(s);
+    put(`<div class="head"><div><h2>${s.name}</h2><p class="sub">${live()?'Prochains passages en temps réel':'Prochains passages simulés'}</p></div>${X}</div>
     <div class="acts"><button class="main" data-a="to">Y aller</button><button data-a="from">Partir d'ici</button></div>
-    ${rows.map(([v,w])=>`<div class="row">${pill(v.line)}<span>${v.dest}</span><b>${mins(w)} <small>puis ${Math.round((w+HEAD)/60)} et ${Math.round((w+2*HEAD)/60)} min</small></b></div>`).join('')}`)}
+    ${rows.map(([v,w])=>`<div class="row">${pill(v.line)}<span>${v.dest}</span><b>${mins(w[0])}${w[1]?` <small>puis ${w.slice(1).map(x=>Math.round(x/60)).join(' et ')} min</small>`:''}</b></div>`).join('')||'<p class="sub" style="padding:12px 0">Aucun passage annoncé pour le moment.</p>'}`)}
   else if(trip){const n=i=>i==null?'Choisir une station':stations[i].name,l=trip.legs;
     put(`<div class="head"><div><h2>Trajet</h2></div>${X}</div>
     <div class="ends"><button data-a="pickfrom"><small>Départ</small>${n(trip.from)}</button><button data-a="pickto"><small>Arrivée</small>${n(trip.to)}</button></div>
     ${l?`<p class="total">${Math.round((l.at(-1).arr-trip.t)/60)} min</p><p class="sub">Départ à ${hhmm(trip.t)}, arrivée à ${hhmm(l.at(-1).arr)}, ${l.length===1?'sans correspondance':l.length===2?'1 correspondance':l.length-1+' correspondances'}</p><div style="margin-top:10px">
     ${l.map(v=>`<div class="row">${pill(v.s.line)}<span>${stations[v.s.stops[v.i]].name} vers <b style="white-space:normal">${stations[v.s.stops[v.j]].name}</b><br><small>Direction ${v.s.dest}, ${v.j-v.i} arrêt${v.j-v.i>1?'s':''}</small></span><b>${hhmm(v.dep)}</b></div>`).join('')}</div>
-    <div class="acts"><button data-a="swap">Inverser</button><button data-a="again">Partir maintenant</button></div>`:trip.from!=null&&trip.from===trip.to?'<p class="sub">Le départ et l\'arrivée sont la même station.</p>':''}`)}
-  else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div><p style="margin:10px 0">Les positions et les horaires sont simulés : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p><p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : celles du réseau. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
-  else put(`<p class="sub">${trams.length} trams simulés${solo?' sur la ligne '+solo:''}. Touchez un tram ou une station.</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
+    <div class="acts"><button data-a="swap">Inverser</button><button data-a="again">Partir maintenant</button></div>`:trip.from!=null&&trip.to!=null&&trip.from!==trip.to?'<p class="sub">Aucun tram annoncé pour ce trajet dans les deux prochaines heures.</p>':trip.from!=null&&trip.from===trip.to?'<p class="sub">Le départ et l\'arrivée sont la même station.</p>':''}`)}
+  else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div>${live()?'<p style="margin:10px 0">Horaires en temps réel de Bordeaux Métropole (open data), relus toutes les 25 secondes. Entre deux arrêts, la position de chaque tram est estimée : le flux ne donne pas de GPS.</p>':'<p style="margin:10px 0">Mode simulé : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p>'}<p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : celles du réseau. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
+  else put(`<p class="sub">${feed==='wait'?'Lecture des horaires en direct...':live()?(trams.length?trams.length+' trams en circulation':'Aucun tram en circulation')+(solo?' sur la ligne '+solo:'')+'. Touchez un tram ou une station.'+(missing.length?' Sans nouvelles : ligne '+missing.join(', ')+'.':''):trams.length+' trams simulés'+(solo?' sur la ligne '+solo:'')+(asked?'. Le direct ne répond pas, nouvel essai en cours.':'. Touchez un tram ou une station.')}</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
+const boards=st=>{const by=new Map();services().forEach(v=>{const i=v.stops.indexOf(st.id);if(i<0||i===v.stops.length-1||!visible(v.line))return;const k=v.line+v.dest,o=by.get(k)||[v,[]];by.set(k,o);
+  if(v.runs)v.runs.forEach(q=>{if(q.d[i]>T)o[1].push(q.a[i]-T)});else{const k0=nextK(v,i,T);for(let n=0;n<3;n++)o[1].push(simRun(v,k0+n).a[i]-T)}});
+  return[...by.values()].map(([v,w])=>[v,w.sort((a,b)=>a-b).slice(0,3)]).filter(o=>o[1].length).sort((a,b)=>a[0].line<b[0].line?-1:a[0].line>b[0].line?1:a[1][0]-b[1][0])};
 const byName=n=>stations.find(s=>s.name===n).id;
 const center=(s,z=.3)=>{follow=null;want.x=s.x;want.y=s.y;want.s=Math.max(want.s,z)};
 const pick=s=>{document.body.classList.remove('mini');trip=null;sel={type:'station',s};center(s);render();layout()};
 let chase=false;                       // the camera looks along the street until the viewer turns it
-const ride=o=>{document.body.classList.remove('mini');trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,k:o.k};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
-const go=()=>{trip.legs=null;if(trip.from!=null&&trip.to!=null&&trip.from!==trip.to){trip.t=T;trip.legs=plan(trip.from,trip.to,T);
+const ride=o=>{document.body.classList.remove('mini');trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,run:o.run};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
+const go=()=>{trip.legs=null;if(trip.from!=null&&trip.to!=null&&trip.from!==trip.to){trip.t=T;trip.legs=plan(trip.from,trip.to,T);if(!trip.legs){render();layout();return}
   const ids=trip.legs.flatMap(l=>l.s.stops.slice(l.i,l.j+1)).map(i=>stations[i]),xs=ids.map(s=>s.x),ys=ids.map(s=>s.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
   render();layout();const w=(wide()?VW-460:VW-60)*.7,h=Math.max(160,VH-sheetH-160)*.85;follow=null;Object.assign(want,{x:(a+b)/2,y:(c+d)/2,b:0,t:.8,s:clamp(Math.min(w/(b-a+400),h/((d-c+400)*.8)),SMIN,.4)});solo=null;chips()}else{render();layout()}};
 let mode=null;
@@ -645,6 +665,27 @@ const zoom=k=>want.s=clamp(want.s*k,SMIN,SMAX);
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').onclick=()=>{home();$('tilt').textContent='2D'};
 $('tilt').onclick=()=>{const flat=want.t>.3;chase=false;want.t=flat?0:1.08;if(flat)want.b=0;$('tilt').textContent=flat?'3D':'2D'};
 
+/* ---------- live feed ---------- */
+const badge=()=>{$('sim').textContent=feed==='wait'?'Connexion':live()?'En direct':'Simulé';$('sim').classList.toggle('on',live());$('rate').hidden=feed!=='sim'};
+const heard={},store={};let polls=0,busyNet=false;       // last good answer for each line and direction
+const enter=m=>{if(m===feed)return;const cross=feed!=='wait';feed=m;if(m==='sim')T=realT();if(cross){if(sel?.type==='tram'){sel=null;follow=null}if(trip)trip=null}badge();render();layout()};
+const absorb=()=>{const sets=new Map(),by=new Map(),runs=[],t0=realT(),pn=performance.now();missing=DIRECT.LINES.filter(l=>[0,1].every(d=>!heard[l+d]||t0-heard[l+d]>240));
+  for(const k in store){if(missing.includes(k[0]))continue;for(const raw of store[k].values()){const f=DIRECT.place(raw,svcs,i=>stations[i].name);if(!f)continue;const id=f.s.id+'/'+f.ix.join();
+    let v=sets.get(id);if(!v){const stops=f.ix.map(i=>f.s.stops[i]);v={id,r:f.s.r,dir:f.s.dir,line:f.s.line,stops,dist:f.ix.map(i=>f.s.dist[i]),dest:stations[stops.at(-1)].name,runs:[]};sets.set(id,v)}
+    const q=DIRECT.times(f.cs,i=>Math.abs(v.dist[i+1]-v.dist[i])/SPEED),run={key:raw.line+raw.id,s:v,a:q.a.map(x=>x-MID),d:q.d.map(x=>x-MID),plan:q.plan.map(x=>x-MID)};
+    if(run.a.at(-1)<t0-60||by.has(run.key))continue;
+    const old=liveBy.get(run.key);if(live()&&old&&old.s.r===v.r&&old.a[0]<=T&&run.a[0]<=T){const g=spot(old).d-spot(run).d;if(Math.abs(g)<1500&&Math.abs(g)>2){run.gap=g;run.since=pn}}
+    by.set(run.key,run);v.runs.push(run);runs.push(run)}}
+  liveRuns=runs;liveBy=by;liveSvcs=[...sets.values()].filter(v=>v.runs.length);
+  if(trip?.legs&&live())trip.legs.forEach(l=>{const k=by.get(l.k.key);if(k&&k.a.length===l.k.a.length){l.k=k;l.dep=k.d[l.i];l.arr=k.a[l.j]}})};
+const poll=async()=>{if(busyNet||document.hidden||!window.DIRECT)return;busyNet=true;const full=polls%10===0,jobs=DIRECT.LINES.flatMap(l=>[0,1].map(d=>[l,d]));let good=0;
+  // every answer lists the next half hour; one in ten lists everything, for the trip planner
+  await Promise.all([0,1,2,3].map(async()=>{while(jobs.length){const[l,d]=jobs.shift();try{const q=await DIRECT.one(l,d,full?'':'&PreviewInterval=PT30M'),m=full||!store[l+d]?new Map():store[l+d];q.runs.forEach(v=>m.set(v.id,v));store[l+d]=m;if(q.at&&Math.abs(q.at-Date.now()/1000)>4)skew=q.at-Date.now()/1000;heard[l+d]=realT();good++}catch(e){}}}));
+  busyNet=false;if(good){polls++;absorb()}
+  const alive=Object.values(heard).some(t=>realT()-t<180);if(asked)enter(alive?'live':'sim');render()};
+$('sim').onclick=()=>{if(feed==='wait')return;asked=!live();if(asked){$('sim').textContent='Connexion';poll()}else enter('sim')};
+const listen=()=>{badge();if(window.DIRECT)poll();else{enter('sim')}setInterval(()=>{if(asked)poll()},25000);setTimeout(()=>{if(feed==='wait')enter('sim')},9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&asked)poll()})};
+
 /* ---------- touch, mouse, keyboard ---------- */
 const ptr=new Map();let moved=0,grab=null;
 const snap=()=>{Object.assign(want,cam);setCam()};
@@ -667,11 +708,11 @@ cv.onkeydown=e=>{const st=60/cam.s,m={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[
 
 /* ---------- loop ---------- */
 let prevT=0,tick=0;
-const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034?.03:0);if(slow>.6&&quality>1&&!document.hidden){quality=quality>1.5?1.5:1;slow=0;resize()}prevT=ms;T+=dt*speed;
-  if(follow){const[a,k]=follow.split(':').map(Number),s=svcs[a],e=T-s.phase-k*HEAD;if(e<=s.T){const d=where(s,e).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
+const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034?.03:0);if(slow>.6&&quality>1&&!document.hidden){quality=quality>1.5?1.5:1;slow=0;resize()}prevT=ms;T=live()||feed==='wait'?realT():T+dt*speed;
+  if(follow){const run=fresh(sel?.run);if(run&&T<=run.a.at(-1)+20){const s=run.s,d=spot(run).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
   const k=calm?1:1-Math.exp(-dt*6);for(const i of['x','y','s','b','t'])cam[i]=lerp(cam[i],want[i],k);CX=lerp(CX,goal[0],k);CY=lerp(CY,goal[1],k);
   $('needle').style.transform=`rotate(${-cam.b}rad)`;draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
-addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));requestAnimationFrame(frame);
+addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));listen();requestAnimationFrame(frame);
 }
 </script>
 </body>
