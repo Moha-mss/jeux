@@ -4,74 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rails de Garonne</title>
-<meta name="claude:search" content="Carte 3D interactive du tram de Bordeaux : les lignes A à F, 135 stations, la Garonne et des trams animés selon un horaire simulé. On touche un tram pour le suivre, une station pour voir les prochains passages, et on calcule un trajet de station à station. Ville en relief aux tons gris, vrais bâtiments, trams en couleur avec phares et prochain arrêt. Carte de métro, plan de transport, live transit map.">
+<meta name="claude:search" content="Carte 3D interactive du tram de Bordeaux : les lignes A à F, 135 stations, la Garonne et des trams animés selon un horaire simulé. On touche un tram pour le suivre, une station pour voir les prochains passages, et on calcule un trajet de station à station. Ville en relief claire aux couleurs du réseau, vrais bâtiments, trams en couleur avec phares et prochain arrêt. Carte de métro, plan de transport, live transit map.">
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{color-scheme:dark;--bg:#220e18;--panel:#331725;--raise:#4a2436;--ink:#fff3e4;--soft:#d9b9b4;--stone:#f0d3a2}
+:root{color-scheme:light;--bg:#dfe8ec;--panel:#fff;--raise:#eaf3f7;--ink:#16242c;--soft:#566771;--stone:#007fb0;--deep:#085d82;--pink:#e1007f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Overpass,"Segoe UI",sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Montserrat,"Segoe UI",sans-serif;overflow:hidden}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--stone);outline-offset:2px}
 h1,h2,p{margin:0}
-.pill{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;color:#220e18;flex:none;line-height:1;padding-top:3px}
+.pill{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;color:#fff;flex:none;line-height:1;font-size:16px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-#gl{position:fixed;inset:0;width:100%;height:100%;background:#2a1420}
+#gl{position:fixed;inset:0;width:100%;height:100%;background:#dfe8ec}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#top{position:fixed;top:12px;left:12px;right:12px;max-width:420px;z-index:3}
-#bar{display:flex;gap:8px}
-#go{background:var(--stone);color:#2b111d;font-weight:800;border-radius:14px;padding:3px 16px 0;flex:none}
-#sim{display:inline-block;margin-top:8px;background:var(--panel);color:var(--stone);border-radius:10px;padding:5px 11px 3px;font-size:14px;font-weight:600}
-#top form{flex:1;display:flex;align-items:center;background:var(--panel);border-radius:14px;padding-right:6px}
-#q{flex:1;height:50px;border:0;background:none;padding:3px 16px 0;font-size:16px;outline-offset:-3px;border-radius:14px}
-#q::placeholder{color:var(--soft)}
-#clear{width:44px;height:44px;font-size:22px;color:var(--soft)}
-#sug{background:var(--panel);border-radius:14px;margin-top:6px;overflow:auto;max-height:44vh}
-#sug button{display:flex;gap:6px;align-items:center;width:100%;min-height:48px;padding:6px 14px;text-align:left}
-#sug button:hover,#sug button.on{background:var(--raise)}
-#sug span:first-child{flex:1}
-#sug:not([hidden])~*{display:none}
-#sug .pill{width:24px;height:24px;font-size:13px}
-#sug p{padding:14px 16px;color:var(--soft)}
-#lines{display:flex;gap:4px;margin-top:8px}
-#lines button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
-#lines .pill{width:36px;height:36px;box-shadow:0 0 0 3px var(--bg);transition:opacity .2s}
-#lines.some button[aria-pressed=false] .pill{opacity:.32}
+#top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;max-width:420px;z-index:3;display:flex;align-items:center;background:var(--panel);border-radius:16px;box-shadow:0 3px 14px #0b3a5030;height:52px;padding:0 4px 0 16px}
+#clock{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+#rate{height:36px;min-width:52px;margin-left:8px;border-radius:18px;background:var(--raise);color:var(--deep);font-weight:800;font-size:14px}
+#sim{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;color:var(--soft)}
+#sim::before{content:"";width:9px;height:9px;border-radius:50%;background:#f28705}
+#top .ic{width:44px;height:44px;display:grid;place-items:center;color:var(--deep)}
 </style>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="map" tabindex="0" role="application" aria-label="Carte 3D des trams de Bordeaux. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
-<div id="top">
-  <div id="bar"><form id="f" role="search"><input id="q" autocomplete="off" placeholder="Rechercher une station" aria-label="Rechercher une station"><button type="button" id="clear" aria-label="Effacer" hidden>&times;</button></form><button id="go">Trajet</button></div>
-  <div id="sug" hidden></div>
-  <div id="lines" role="group" aria-label="Isoler une ligne"></div>
-  <p id="sim">Horaires simulés, pas du temps réel</p>
-</div>
+<div id="top"><span id="clock">--:--</span><button id="rate" aria-label="Vitesse de la simulation">&times;20</button><span id="sim">Simulé</span><button class="ic" id="north" aria-label="Remettre le nord en haut"><svg id="needle" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 4l4 10h-8z" fill="#e1007f"/><path d="M15 26l4-10h-8z" fill="currentColor" opacity=".35"/></svg></button><button class="ic" id="info" aria-label="À propos"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="12"/><path d="M14 12.5v7.5" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="8.4" r="1" fill="currentColor"/></svg></button></div>
 
 <style>
-#ctl{position:fixed;right:12px;bottom:200px;display:grid;gap:2px;background:var(--panel);border-radius:14px;z-index:2}
-#ctl button{width:46px;height:46px;font-size:24px;font-weight:600;line-height:1}
+#ctl{position:fixed;right:12px;bottom:200px;display:grid;gap:2px;background:var(--panel);border-radius:14px;z-index:2;color:var(--deep);box-shadow:0 3px 14px #0b3a5030}
+@media(max-width:899px){#zin,#zout{display:none}}
+#ctl button{width:46px;height:46px;font-size:24px;font-weight:700;line-height:1}
 #ctl #tilt{font-size:15px;font-weight:800}
 #ctl svg{display:block;margin:auto}
 </style>
 <div id="ctl"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">&minus;</button><button id="tilt" aria-label="Changer la vue 2D ou 3D">2D</button><button id="home" aria-label="Recentrer"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M11 1v5M11 16v5M1 11h5M16 11h5"/></svg></button></div>
 
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-radius:20px 20px 0 0;z-index:2;max-height:52vh;display:flex;flex-direction:column}
-#body{overflow:auto;padding:16px 16px 6px}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);box-shadow:0 -3px 18px #0b3a5030;padding:9px 0 max(10px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;z-index:2;max-height:52vh;display:flex;flex-direction:column}
+#body{overflow:auto;padding:8px 16px 4px}
 #body h1,#body h2{font-size:21px;font-weight:800;line-height:1.15}
 #body .head{display:flex;gap:10px;align-items:center}
 #body .head>div{flex:1}
 #body .x{width:44px;height:44px;margin:-8px -8px -8px 0;font-size:26px;color:var(--soft);flex:none}
 .sub{color:var(--soft);font-size:15px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
-.acts button,.ends button{background:var(--raise);border-radius:12px;min-height:44px;padding:9px 14px 6px;font-weight:600;text-align:left}
-.acts .main{background:var(--stone);color:#2b111d;font-weight:800}
+.acts button,.ends button{background:var(--raise);border-radius:12px;min-height:44px;padding:9px 14px 6px;font-weight:700;text-align:left}
+.acts .main{background:var(--stone);color:#fff;font-weight:800}
 .row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--raise)}
 .row>span:nth-child(2){flex:1}
 .row b{white-space:nowrap;font-weight:800}
@@ -80,20 +63,42 @@ h1,h2,p{margin:0}
 .next li{display:flex;justify-content:space-between;gap:10px;padding:5px 0 5px 24px;position:relative}
 .next li::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;background:var(--c)}
 .next li:first-child::before{top:50%}.next li:last-child::before{bottom:50%}
-.next li::after{content:"";position:absolute;left:1px;top:50%;width:12px;height:12px;margin-top:-7px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 3px var(--panel),0 0 0 2px var(--ink)}
+.next li::after{content:"";position:absolute;left:1px;top:50%;width:12px;height:12px;margin-top:-7px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 3px #fff,0 0 0 2px var(--c)}
 .ends{display:grid;gap:6px;margin:12px 0}
 .ends small{color:var(--soft);font-weight:400;display:block;font-size:14px;line-height:1.1}
-.total{font-size:36px;font-weight:800;line-height:1.1;color:var(--stone)}
-#foot{display:flex;align-items:center;gap:6px;padding:6px 12px max(8px,env(safe-area-inset-bottom)) 16px;border-top:1px solid var(--raise)}
-#clock{flex:1;font-size:14px;color:var(--soft);line-height:1.2}
-#clock b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
-#foot button{min-width:44px;height:44px;border-radius:12px;padding:3px 8px 0;font-weight:600;color:var(--soft)}
-#foot button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:800}
+.total{font-size:36px;font-weight:800;line-height:1.1;color:var(--deep)}
+#grab{display:block;width:100%;height:24px;flex:none;touch-action:none;cursor:grab}
+#grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3d0d6;margin:auto}
+#find{padding:0 16px;flex:none}
+#name{font-size:19px;font-weight:800;color:var(--deep);letter-spacing:-.02em;margin:0 0 10px}
+#f{display:flex;align-items:center;border:2px solid #cfdde3;border-radius:26px;height:50px;padding-left:16px}
+#f:focus-within{border-color:var(--stone)}
+#q{flex:1;height:100%;border:0;background:none;padding:0 10px;font-size:16px;outline:0}
+#q::placeholder{color:var(--soft);opacity:1}
+#clear{width:46px;height:46px;font-size:24px;color:var(--soft)}
+#sug{margin:8px -4px 0;overflow:auto;max-height:46vh}
+#sug button{display:flex;gap:5px;align-items:center;width:100%;min-height:48px;padding:6px 10px;text-align:left;border-radius:12px}
+#sug button:hover,#sug button.on{background:var(--raise)}
+#sug span:first-child{flex:1}
+#sug .pill{width:24px;height:24px;font-size:13px}
+#sug p{padding:14px 10px;color:var(--soft)}
+#row{display:flex;align-items:center;margin:8px -4px 0}
+#lines{display:flex;flex:1;justify-content:space-between;max-width:250px}
+#lines button{width:38px;height:46px;display:grid;place-items:center;padding:0}
+#lines .pill{width:33px;height:33px;font-size:17px;transition:opacity .2s}
+#lines.some button[aria-pressed=false] .pill{opacity:.25}
+#go{margin-left:auto;height:44px;padding:0 16px;border-radius:22px;background:var(--stone);color:#fff;font-weight:800}
+.detail #find{display:none}.searching #row,.searching #body,.searching #name{display:none}.mini #body{display:none}
+@media(max-width:899px){.searching #sheet{top:74px;max-height:none}.searching #sug{max-height:calc(100vh - 170px)}}
 @media(min-width:900px){#sheet{left:12px;right:auto;bottom:12px;width:420px;border-radius:20px;max-height:62vh}#ctl{right:20px}}
 </style>
-<section id="sheet" aria-label="Détails">
-  <div id="body" aria-live="off"><h1>Le tram de Bordeaux en relief</h1><p class="sub">Touchez un tram pour le suivre, une station pour ses passages.</p></div>
-  <div id="foot"><div id="clock"><b>--:--</b>horaire simulé</div><div role="group" aria-label="Vitesse de la simulation" id="speed"><button data-v="1">&times;1</button><button data-v="20">&times;20</button><button data-v="60">&times;60</button></div><button id="info">Infos</button></div>
+<section id="sheet" aria-label="Recherche et détails">
+  <button id="grab" aria-label="Réduire ou agrandir le panneau"></button>
+  <div id="find"><h1 id="name">Rails de Garonne</h1>
+    <form id="f" role="search"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#085d82" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="q" autocomplete="off" placeholder="Rechercher une station" aria-label="Rechercher une station"><button type="button" id="clear" aria-label="Effacer" hidden>&times;</button></form>
+    <div id="sug" hidden></div>
+    <div id="row"><div id="lines" role="group" aria-label="Isoler une ligne"></div><button id="go">Trajet</button></div></div>
+  <div id="body"><p class="sub">Touchez un tram pour le suivre, une station pour ses passages.</p></div>
 </section>
 
 <script src="three.min.js"></script>
@@ -247,7 +252,7 @@ const DATA={
 {"id":"F","line":"F","path":[[-0.70088,44.83057],[-0.70139,44.83096],[-0.70142,44.83132],[-0.69965,44.83257],[-0.69644,44.83326],[-0.69187,44.83481],[-0.68681,44.83565],[-0.68148,44.83569],[-0.66969,44.83417],[-0.66137,44.83246],[-0.65928,44.83227],[-0.65768,44.83087],[-0.65326,44.83284],[-0.65043,44.8332],[-0.6464,44.8326],[-0.64087,44.83273],[-0.64051,44.8325],[-0.63971,44.82979],[-0.63944,44.82958],[-0.63735,44.82946],[-0.63325,44.83038],[-0.62835,44.82901],[-0.62673,44.82882],[-0.62627,44.82681],[-0.62423,44.82639],[-0.62109,44.82662],[-0.61656,44.82642],[-0.61533,44.82667],[-0.61208,44.8282],[-0.60653,44.83006],[-0.6034,44.83025],[-0.59868,44.83137],[-0.58892,44.83433],[-0.58874,44.83456],[-0.58897,44.83533],[-0.58993,44.83716],[-0.58839,44.83775],[-0.58303,44.83827],[-0.58248,44.83629],[-0.58217,44.83613],[-0.57848,44.8372],[-0.56731,44.83806],[-0.56283,44.83408],[-0.55878,44.83146],[-0.55958,44.82976],[-0.55686,44.82804],[-0.55638,44.82733],[-0.55747,44.82403],[-0.55088,44.82227],[-0.54992,44.82043],[-0.55002,44.82011],[-0.55328,44.81776],[-0.55032,44.81465],[-0.55181,44.80909],[-0.5512,44.80622],[-0.55226,44.8016],[-0.55135,44.79963],[-0.55123,44.79846],[-0.55183,44.79821]],"stops":[134,133,132,131,130,57,56,55,54,53,52,46,45,44,43,42,41,17,16,15,14,13,12,39,38,37,36,75,76,77,97,98,99,100]}],
  water:{"garonne":[[-0.55495,44.93569],[-0.55528,44.93281],[-0.55482,44.92944],[-0.55191,44.91952],[-0.55037,44.91635],[-0.54914,44.91304],[-0.54524,44.90631],[-0.54263,44.90086],[-0.54146,44.89679],[-0.53845,44.89104],[-0.53825,44.88794],[-0.53898,44.88204],[-0.53977,44.87893],[-0.54104,44.87645],[-0.54314,44.87231],[-0.54477,44.8664],[-0.5457,44.86451],[-0.54678,44.86335],[-0.54886,44.86187],[-0.55092,44.86109],[-0.5531,44.85984],[-0.56129,44.85614],[-0.56419,44.85447],[-0.56832,44.8512],[-0.56954,44.84911],[-0.57007,44.8462],[-0.56924,44.84315],[-0.5682,44.84082],[-0.56684,44.83881],[-0.56505,44.83721],[-0.55977,44.83346],[-0.5553,44.83132],[-0.54692,44.82658],[-0.54363,44.82442],[-0.54065,44.82203],[-0.53847,44.81964],[-0.53671,44.81717],[-0.53261,44.81049],[-0.53037,44.8059],[-0.52918,44.80271],[-0.5278,44.79599],[-0.52688,44.79318],[-0.52399,44.78784],[-0.51633,44.7773],[-0.51431,44.77534],[-0.51338,44.77357],[-0.51398,44.76987],[-0.51395,44.7669],[-0.50874,44.7669],[-0.50828,44.7704],[-0.5086,44.77228],[-0.50932,44.7739],[-0.51127,44.77676],[-0.51313,44.77867],[-0.51541,44.78287],[-0.5159,44.78513],[-0.51709,44.78838],[-0.51707,44.78949],[-0.51646,44.79253],[-0.51729,44.79766],[-0.51828,44.79979],[-0.52091,44.80394],[-0.5237,44.80705],[-0.52511,44.8094],[-0.52649,44.81229],[-0.53318,44.82228],[-0.5372,44.82614],[-0.54334,44.82988],[-0.55064,44.83313],[-0.55775,44.8373],[-0.56083,44.83978],[-0.56365,44.84209],[-0.56491,44.84382],[-0.5657,44.84581],[-0.56563,44.84754],[-0.56379,44.85012],[-0.56135,44.85189],[-0.55721,44.85388],[-0.55031,44.85662],[-0.54764,44.85779],[-0.54463,44.85964],[-0.54242,44.86124],[-0.54115,44.86278],[-0.53997,44.86511],[-0.53853,44.86752],[-0.53794,44.87157],[-0.53748,44.87334],[-0.53416,44.87837],[-0.53263,44.88246],[-0.53232,44.88659],[-0.53264,44.8902],[-0.53363,44.8944],[-0.53474,44.89778],[-0.53459,44.89953],[-0.53604,44.90119],[-0.53653,44.90349],[-0.54478,44.91665],[-0.54602,44.92244],[-0.54648,44.92901],[-0.54605,44.93304],[-0.545,44.93569]],"lac":[[-0.57727,44.87823],[-0.57537,44.87867],[-0.57458,44.87909],[-0.57371,44.88005],[-0.57249,44.88358],[-0.57131,44.88582],[-0.57177,44.88673],[-0.57301,44.88703],[-0.57739,44.88682],[-0.58041,44.88706],[-0.5825,44.88624],[-0.58346,44.88707],[-0.58396,44.88796],[-0.58574,44.88809],[-0.58338,44.88302],[-0.58337,44.88253],[-0.58236,44.88099],[-0.58102,44.88066],[-0.58038,44.88007],[-0.58037,44.87961],[-0.57973,44.87895],[-0.57878,44.87841]]}};
 const $=i=>document.getElementById(i),TAU=Math.PI*2;
-const COLOR={A:'#b99aff',B:'#ff6358',C:'#ff9fd2',D:'#ffc94f',E:'#54d6c0',F:'#83b6ff'};
+const COLOR={A:'#802280',B:'#e40242',C:'#cf5198',D:'#9362a3',E:'#987851',F:'#f28705'};   // the colours TBM uses for its lines
 const SLOT={A:0,B:0,C:0,D:-1,E:1,F:1};           // side-by-side offset on shared tracks
 const HEAD=600,DWELL=20,SPEED=6.9;                // one tram every 10 min; speed set so airport to station takes about 45 min
 const KX=111320*Math.cos(44.84*Math.PI/180),KY=110574,OX=-.572,OY=44.841;
@@ -284,6 +289,7 @@ const where=(s,e)=>{let i=0;while(i<s.arr.length-2&&s.arr[i+1]<=e)i++;const go=s
   return{i,d:e<go?s.dist[i]:lerp(s.dist[i],s.dist[i+1],clamp((e-go)/(s.arr[i+1]-go),0,1)),stopped:e<go}};
 const nextK=(s,i,t)=>Math.ceil((t-s.phase-s.arr[i]-DWELL)/HEAD),leave=(s,i,k)=>s.phase+k*HEAD+s.arr[i]+DWELL;
 
+let opened=null;   // what the panel last opened on: anything new unfolds it
 /* ---------- clock ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const now=new Date();let T=86400*7+now.getHours()*3600+now.getMinutes()*60+now.getSeconds(),speed=calm?1:20;
@@ -297,7 +303,7 @@ let quality=2,slow=0;const wide=()=>VW>=900;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const gl=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 const scene=new THREE.Scene(),eye=new THREE.PerspectiveCamera(FOV,1,10,1e5),tmp=V();
-const NIGHT='#3a3442';scene.background=new THREE.Color(NIGHT);scene.fog=new THREE.Fog(NIGHT,1e3,1e4);
+const NIGHT='#dbe6eb';scene.background=new THREE.Color(NIGHT);scene.fog=new THREE.Fog(NIGHT,1e3,1e4);
 let dist=1000;
 const setCam=()=>{cb=Math.cos(cam.b);sb=Math.sin(cam.b);dist=VH/(2*Math.tan(FOV*Math.PI/360)*cam.s);const a=Math.sin(cam.t),c=Math.cos(cam.t);
   eye.position.set(cam.x-sb*dist*a,cam.y-cb*dist*a,dist*c);eye.up.set(sb*c,cb*c,a);eye.lookAt(cam.x,cam.y,0);
@@ -307,13 +313,13 @@ const P=(x,y,z=0)=>{tmp.set(x,y,z).applyMatrix4(eye.matrixWorldInverse);const d=
 const ground=(sx,sy)=>{const v=V(sx/VW*2-1,1-sy/VH*2,.5).unproject(eye).sub(eye.position).normalize(),k=Math.min(v.z<-.02?-eye.position.z/v.z:1e9,dist*4);return[eye.position.x+v.x*k,eye.position.y+v.y*k]};
 const fitS=()=>wide()?.045:VW/12500;
 const home=()=>{Object.assign(want,{x:-60,y:-60,s:wide()?.33:.2,b:-.5,t:1.08});follow=null};
-const layout=()=>{sheetH=$('sheet').offsetHeight;goal=[wide()?VW/2+200:VW/2,wide()?VH*.54:146+(VH-sheetH-146)*.55];$('ctl').style.bottom=(wide()?VH/2-95:sheetH+12)+'px'};
+const layout=()=>{if(!document.body.classList.contains('searching'))sheetH=$('sheet').offsetHeight;goal=[wide()?VW/2+200:VW/2,wide()?VH*.54:70+(VH-sheetH-70)*.56];$('ctl').style.bottom=(wide()?VH/2-95:sheetH+12)+'px'};
 const resize=()=>{const r=Math.min(devicePixelRatio||1,2);VW=innerWidth;VH=innerHeight;cv.width=VW*r;cv.height=VH*r;g.setTransform(r,0,0,r,0,0);gl.setPixelRatio(Math.min(r,quality));gl.setSize(VW,VH,false);layout()};
 
 /* ---------- light ---------- */
 gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
-scene.add(new THREE.HemisphereLight('#dcd8ee','#5a5266',1.9));
-const sun=new THREE.DirectionalLight('#ffe6d2',2.1);sun.position.set(-5200,-3600,4200);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight('#ffffff','#bccdd6',2.15));
+const sun=new THREE.DirectionalLight('#fff6ea',2.3);sun.position.set(-5200,-3600,4200);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-3600,right:3600,top:3600,bottom:-3600,near:100,far:14000});sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0008;sun.shadow.normalBias=3;scene.add(sun);
 const lam=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
 
@@ -329,9 +335,9 @@ const roof=(l,w,h,x=0,y=0,z=0)=>{const a=l/2,b=w/2,k=Math.max(0,a-b),p=[[-a,-b,0
 const water=[DATA.water.garonne.map(W),DATA.water.lac.map(W)];
 {const s=new THREE.Shape([[-3e4,-3e4],[3e4,-3e4],[3e4,3e4],[-3e4,3e4]].map(p=>new THREE.Vector2(...p)));
  water.forEach(w=>s.holes.push(new THREE.Path(w.map(p=>new THREE.Vector2(...p)))));
- const m=new THREE.Mesh(new THREE.ShapeGeometry(s),lam('#8d8898'));m.receiveShadow=true;scene.add(m);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(s),lam('#e3eaed'));m.receiveShadow=true;scene.add(m);
  const v=[];water.forEach(w=>w.forEach((a,i)=>{const b=w[(i+1)%w.length];v.push(a[0],a[1],0,b[0],b[1],0,b[0],b[1],-12,a[0],a[1],0,b[0],b[1],-12,a[0],a[1],-12)}));
- const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.computeVertexNormals();scene.add(new THREE.Mesh(q,lam('#8a8294',{side:THREE.DoubleSide})))}
+ const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.computeVertexNormals();scene.add(new THREE.Mesh(q,lam('#b9c9d1',{side:THREE.DoubleSide})))}
 const waterU={time:{value:0},eye:{value:V()},fogN:{value:0},fogF:{value:0},fogC:{value:new THREE.Color(NIGHT)}};
 scene.add(new THREE.Mesh(new THREE.PlaneGeometry(26000,26000).translate(0,0,-10),new THREE.ShaderMaterial({uniforms:waterU,
  vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
@@ -339,7 +345,7 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(26000,26000).translate(0,0,-10)
  void main(){vec3 d=eye-w;float l=length(d);d/=l;vec2 p=w.xy;float f=clamp(1.-l/5200.,0.,1.);
  p+=vec2(sin(p.y*.013+time*.3),cos(p.x*.011))*22.;vec2 n=vec2(sin(p.x*.071+p.y*.043+time)+sin(p.x*.029-p.y*.061+time*.7)+sin(p.x*.013+p.y*.008),cos(p.y*.067-p.x*.038+time*.8)+sin(p.y*.023+p.x*.041-time*.6))*.03*f*f;
  vec3 N=normalize(vec3(n,1.));vec3 S=normalize(vec3(-.6,.25,.3));float fr=pow(1.-max(dot(N,d),0.),2.5);
- float sp=pow(max(dot(reflect(-S,N),d),0.),40.);vec3 c=mix(vec3(.055,.095,.185),vec3(.17,.20,.30),fr)+vec3(.9,.8,.75)*sp*.12+n.x*.1;
+ float sp=pow(max(dot(reflect(-S,N),d),0.),40.);vec3 c=mix(vec3(.17,.50,.70),vec3(.45,.72,.84),fr)+vec3(1.)*sp*.12+n.x*.12;
  gl_FragColor=vec4(mix(c,fogC,smoothstep(fogN,fogF,l)),1.);
  #include <colorspace_fragment>
  }`})));
@@ -376,15 +382,15 @@ const windows=(mat,lit,real)=>{mat.onBeforeCompile=s=>{s.vertexShader=s.vertexSh
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vM;float hs(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.71)))*43758.54);}').replace('#include <opaque_fragment>',`
   if(abs(vM.z)<.2){vec2 q=vec2(dot(vW.xy,normalize(vec2(-vM.y,vM.x)))/${real?'2.9':'4.6'},vW.z/${real?'4.2':'5.4'}),f=fract(q);vec2 fw=fwidth(q);float k=1.-smoothstep(.25,.7,max(fw.x,fw.y));
    float pane=step(.28,f.x)*step(f.x,.72)*step(.22,f.y)*step(f.y,.8);float r=hs(vec3(floor(q),floor(dot(vW.xy,vM.xy)/9.)));
-   outgoingLight=mix(outgoingLight,mix(outgoingLight*.78,vec3(.86,.70,.52),step(${(1-lit).toFixed(2)},r)),pane*k);
+   outgoingLight=mix(outgoingLight,mix(outgoingLight*.86,vec3(.95,.93,.85),step(${(1-lit).toFixed(2)},r)),pane*k);
    outgoingLight*=.62+.38*smoothstep(0.,16.,vW.z);}
   #include <opaque_fragment>`)};mat.customProgramCacheKey=()=>'win'+lit+!!real;return mat};
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=V(0,0,1),C=new THREE.Color();
 const place=(geo,mat,list,tint,shadow=true)=>{const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach(([x,y,r,l,w,h],i)=>{M.compose(V(x,y,0),Q.setFromAxisAngle(Z,r),V(l,w,h));m.setMatrixAt(i,M);m.setColorAt(i,tint())});m.castShadow=m.receiveShadow=shadow;m.frustumCulled=false;scene.add(m);return m};
 const homeGeo=join([[box(1,1,.8),'#e6cdb8'],[roof(1.05,1.05,.32,0,0,.8),'#9c6a62']]);
-const fake=[place(homeGeo,windows(lam('#8d8898',{vertexColors:true}),.08),homes,()=>rnd()<.16?C.setHSL(.68,.1,.5+rnd()*.2):C.setHSL(.05+rnd()*.06,.12+rnd()*.2,.62+rnd()*.34)),
-place(join([[box(1,1,1),'#cfc3cf'],[box(.5,.5,.06,.1,.1,1),'#8c7f8f']]),windows(lam('#a09aac',{vertexColors:true}),.1),towers,()=>C.setHSL(.75+rnd()*.12,.18,.68+rnd()*.2))];
-const treeGeo=join([[new THREE.CylinderGeometry(.05,.06,.4,3,1,true).rotateX(Math.PI/2).translate(0,0,.2),'#5b3a30'],[new THREE.IcosahedronGeometry(.52,0).rotateZ(.4).translate(0,0,.68),'#6f9468']]),treeMat=lam('#c9d6cc',{vertexColors:true});let woods;
+const fake=[place(homeGeo,windows(lam('#d2dbe0',{vertexColors:true}),.02),homes,()=>rnd()<.16?C.setHSL(.68,.1,.5+rnd()*.2):C.setHSL(.05+rnd()*.06,.12+rnd()*.2,.62+rnd()*.34)),
+place(join([[box(1,1,1),'#cfc3cf'],[box(.5,.5,.06,.1,.1,1),'#8c7f8f']]),windows(lam('#d2dbe0',{vertexColors:true}),.02),towers,()=>C.setHSL(.75+rnd()*.12,.18,.68+rnd()*.2))];
+const treeGeo=join([[new THREE.CylinderGeometry(.05,.06,.4,3,1,true).rotateX(Math.PI/2).translate(0,0,.2),'#5b3a30'],[new THREE.IcosahedronGeometry(.52,0).rotateZ(.4).translate(0,0,.68),'#a5cf78']]),treeMat=lam('#d6ecc4',{vertexColors:true});let woods;
 // trees: parks, quays, and the rows of the Quinconces esplanade
 {const t=[];const add=(x,y,s=1)=>{const h=(11+rnd()*9)*s;t.push([x,y,rnd()*6,h*.8,h*.8,h])};
  parks.forEach(([x,y,r])=>{for(let i=0;i<r*.9;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*r,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d;if(!busy(X,Y,-12)&&!wet(X,Y))add(X,Y)}});
@@ -394,7 +400,7 @@ const treeGeo=join([[new THREE.CylinderGeometry(.05,.06,.4,3,1,true).rotateX(Mat
 
 /* ---------- landmarks (approximate shapes, real places, heights raised by half) ---------- */
 const marks=[];
-const build=(name,lon,lat,rot,parts,top=0)=>{const[x,y]=at(lon,lat),m=new THREE.Mesh(join(parts),lam('#a79fb0',{vertexColors:true}));m.position.set(x,y,0);m.rotation.z=rot;m.castShadow=m.receiveShadow=true;scene.add(m);if(name)marks.push({n:name,x,y,z:top,mesh:m,swap:/Bourse|Théâtre|Gare|Aéroport/.test(name)})};
+const build=(name,lon,lat,rot,parts,top=0)=>{const[x,y]=at(lon,lat),m=new THREE.Mesh(join(parts),lam('#dfe6ea',{vertexColors:true}));m.position.set(x,y,0);m.rotation.z=rot;m.castShadow=m.receiveShadow=true;scene.add(m);if(name)marks.push({n:name,x,y,z:top,mesh:m,swap:/Bourse|Théâtre|Gare|Aéroport/.test(name)})};
 const S='#f3d7ac',S2='#dcb98c',SL='#6b6678',GD='#e8b04a',WH='#f6ece4';
 build('Flèche Saint-Michel',-.5655,44.8344,.5,[[box(26,26,62),S],[cone(19,15,30,8,0,0,62),S2],[cone(14,.4,82,8,0,0,92),S],...[-1,1].flatMap(a=>[-1,1].map(b=>[cone(3.4,.2,30,6,a*11,b*11,60),S2]))],174);
 build('Cathédrale et Pey-Berland',-.5778,44.8378,.1,[[box(120,24,36),S],[roof(122,26,18,0,0,36),SL],[box(26,62,34,18,0,0),S],[roof(64,28,16,0,0,34).rotateZ(Math.PI/2).translate(18,0,0),SL],...[-1,1].flatMap(a=>[[box(11,11,52,18,a*30,0),S2],[cone(8,.3,70,8,18,a*30,52),S]]),[box(15,15,64,92,-26,0),S],[cone(9,1,30,8,92,-26,64),S2],[cone(2.6,.3,10,6,92,-26,94),GD]],122);
@@ -406,7 +412,7 @@ build('Gare Saint-Jean',-.5560,44.8258,1.93,[[box(210,26,28,0,-34),S],[roof(212,
 {const p=[];for(let i=0;i<44;i++){const a=i/44*TAU;p.push([cone(1.4,1.4,42,5,Math.cos(a)*118,Math.sin(a)*98),WH])}build('Stade Atlantique',-.5615,44.8973,.2,[...p,[box(190,150,34),'#cfc6d2'],[box(238,204,5,0,0,42),WH],[box(112,74,1.5,0,0,47),'#7f9a5a']],50)}
 build('Aéroport',-.7040,44.8296,-.35,[[box(330,46,20),'#cbbfce'],[box(336,54,3,0,0,20),WH],[cone(6,5,58,12,-60,70),WH],[cone(8,12,12,12,-60,70,58),SL],[cone(12,9,4,12,-60,70,70),WH]],76);
 // bridges
-const bridge=(name,a,b,w,parts,top=30)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]),m=new THREE.Mesh(join(parts(l,w)),lam('#a79fb0',{vertexColors:true}));m.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,0);m.rotation.z=Math.atan2(q[1]-p[1],q[0]-p[0]);m.castShadow=m.receiveShadow=true;scene.add(m);if(name)marks.push({n:name,x:m.position.x,y:m.position.y,z:top})};
+const bridge=(name,a,b,w,parts,top=30)=>{const p=at(...a),q=at(...b),l=Math.hypot(q[0]-p[0],q[1]-p[1]),m=new THREE.Mesh(join(parts(l,w)),lam('#dfe6ea',{vertexColors:true}));m.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,0);m.rotation.z=Math.atan2(q[1]-p[1],q[0]-p[0]);m.castShadow=m.receiveShadow=true;scene.add(m);if(name)marks.push({n:name,x:m.position.x,y:m.position.y,z:top})};
 const deck=(l,w,z=-2.4,c=S2)=>[box(l+40,w,3,0,0,z),c],piers=(l,w,n,c)=>Array.from({length:n},(_,i)=>[box(7,w,14,-l/2+l*(i+.5)/n,0,-14),c]);
 bridge('Pont de pierre',[-.5650,44.8371],[-.5607,44.83975],44,(l,w)=>[deck(l,w,-2.4,'#d99a72'),...piers(l,w+6,16,S),...[-1,1].map(s=>[box(l+40,1.4,3.4,0,s*w/2,.4),S])],12);
 bridge('Pont Chaban-Delmas',[-.5541,44.8594],[-.5489,44.8567],40,(l,w)=>[deck(l,w,-2.4,'#b9b0bf'),...[-1,1].flatMap(a=>[-1,1].flatMap(b=>[[box(9,9,130,a*62,b*(w/2+7),-14),WH],[box(10,10,3,a*62,b*(w/2+7),116),'#83b6ff']])),...[-1,1].map(a=>[box(20,w+26,12,a*62,0,-14),'#b9b0bf'])],120);
@@ -417,9 +423,9 @@ bridge("Pont d'Aquitaine",[-.5412,44.8805],[-.5322,44.8787],30,(l,w)=>{const p=[
 
 /* ---------- the real city: batiments.bin (IGN) and arbres.bin, written by outils/ville.mjs ---------- */
 const ZS=1.05;let tiles=[],realCity=false;                          // heights close to reality, so that streets stay open to view
-const cityMat=windows(lam('#fff',{vertexColors:true}),.1,true);
-const WALLS=[['#746f80','#6e697a','#7a7585'],['#6b6677','#726d7e'],['#686475','#706c7f'],['#676270','#6f6a79']],
- ROOFS=[['#878193','#817b8d','#8c8698','#7d7789'],['#807a8c','#888294'],['#7c788a','#858094'],['#787383','#817c8c']];
+const cityMat=windows(lam('#fff',{vertexColors:true}),.02,true);
+const WALLS=[['#c9d3d9','#c2cdd4','#cfd8dd'],['#bfcad1','#c6d0d7'],['#bcc8d0','#c3ced5'],['#bac5cc','#c0cad1']],
+ ROOFS=[['#d9e1e5','#d3dce1','#dee5e9','#ced8dd'],['#d2dbe1','#d8e0e5'],['#cfd9df','#d5dee3'],['#cbd5db','#d1dae0']];
 const rgb=h=>{const c=new THREE.Color(h);return[c.r*255,c.g*255,c.b*255]},WC=WALLS.map(a=>a.map(rgb)),RC=ROOFS.map(a=>a.map(rgb));
 // models that the real buildings replace, and the ones kept because a footprint cannot show them
 const keep=[[-.5655,44.8344,22],[-.5757,44.8456,30],[-.5505,44.8625,60],[-.5615,44.8973,150],[-.5778,44.8378,68]].map(([a,b,r])=>[...at(a,b),r]);
@@ -469,39 +475,40 @@ const ribbon=(geo,color,slot,extra,lift,order)=>{const m=new THREE.Mesh(geo,new 
   vertexShader:'attribute vec3 nrm;uniform float w,z,slot,extra,lift;varying vec3 p;varying float e;void main(){e=nrm.z;p=position+vec3(nrm.xy*(slot*w*1.22+nrm.z*w*(.5+extra)),z*(1.+lift));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
   fragmentShader:'uniform vec3 col,fogC,eye;uniform float a,fogN,fogF,extra;varying vec3 p;varying float e;void main(){float r=1.;gl_FragColor=vec4(mix(col*r,fogC,smoothstep(fogN,fogF,length(eye-p))*.6),a);\n#include <colorspace_fragment>\n}'}));
   m.renderOrder=order;m.frustumCulled=false;scene.add(m);return m};
-const ribs=routes.flatMap(r=>{const q=ribbonGeo(r);return[Object.assign(ribbon(q,'#27232d',r.slot,.5,0,1),{line:r.line,bed:1}),Object.assign(ribbon(q,COLOR[r.line],r.slot,-.34,.12,2),{line:r.line}),Object.assign(ribbon(q,COLOR[r.line],r.slot,-.34,.12,3),{line:r.line,ghost:.62})]});
+const strand={};for(const l in COLOR)strand[l]='#'+new THREE.Color(COLOR[l]).lerp(new THREE.Color('#fff'),.3).getHexString();
+const ribs=routes.flatMap(r=>{const q=ribbonGeo(r);return[Object.assign(ribbon(q,'#0c3f58',r.slot,.5,0,1),{line:r.line,bed:1}),Object.assign(ribbon(q,strand[r.line],r.slot,-.3,.12,2),{line:r.line}),Object.assign(ribbon(q,strand[r.line],r.slot,-.3,.12,3),{line:r.line,ghost:.5})]});
 ribs.forEach(m=>{if(m.ghost)m.material.depthTest=false});                // seen through the buildings
 let hot=[],hotKey='';
 const showTrip=()=>{const k=trip?.legs?.map(l=>l.s.id+'-'+l.k+'-'+l.i+'-'+l.j).join()||'';if(k===hotKey)return;hotKey=k;hot.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});hot=[];
-  trip?.legs?.forEach(l=>{const a=l.s.dist[l.i],b=l.s.dist[l.j],q=ribbonGeo(l.s.r,Math.min(a,b),Math.max(a,b));hot.push(ribbon(q,'#fff3e4',l.s.r.slot,.42,.2,3),ribbon(q,COLOR[l.s.line],l.s.r.slot,.08,.3,4))})};
+  trip?.legs?.forEach(l=>{const a=l.s.dist[l.i],b=l.s.dist[l.j],q=ribbonGeo(l.s.r,Math.min(a,b),Math.max(a,b));hot.push(ribbon(q,'#ffffff',l.s.r.slot,.6,.2,3),ribbon(q,COLOR[l.s.line],l.s.r.slot,.08,.3,4))})};
 
 /* ---------- articulated trams: five cars that bend with the track ---------- */
 const CAR=8.6,NC=600;
 const car=nose=>{const w=2.7,h=3.5,shape=(y0,y1,z0,z1)=>{const g=new THREE.BoxGeometry(CAR-.5,y1*2,z1-z0,1,1,1);if(nose){const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getX(i)>0){p.setX(i,p.getX(i)-(p.getZ(i)>0?(z1/h)*1.7:(z0/h)*1.7));p.setY(i,p.getY(i)*.8)}g.computeVertexNormals()}return g.translate(0,0,(z0+z1)/2)};
-  return{body:join([[shape(0,w/2,.35,1.5),'#efeaf0'],[shape(0,w/2,2.55,3.35),'#ffffff'],[shape(0,w/2-.3,3.35,3.6),'#ffffff']]),glass:join([[shape(0,w/2-.06,1.5,2.55),'#ffffff']]),paint:join([[shape(0,w/2+.35,0,.35),'#17141b'],[box(.9,w-.5,2.9,-CAR/2,0,.3),'#17141b']])}};
+  return{body:join([[shape(0,w/2,.35,1.5),'#ffffff'],[shape(0,w/2,2.55,3.35),'#ffffff'],[shape(0,w/2-.3,3.35,3.6),'#ffffff']]),glass:join([[shape(0,w/2-.06,1.5,2.55),'#ffffff']]),paint:join([[shape(0,w/2+.35,0,.35),'#17141b'],[box(.9,w-.5,2.9,-CAR/2,0,.3),'#17141b']])}};
 const shade=q=>{const n=q.attributes.normal,c=q.attributes.color;for(let i=0;i<n.count;i++){const f=.72+.28*Math.max(0,n.getZ(i))+.07*n.getX(i)+.06*n.getY(i);c.setXYZ(i,c.getX(i)*f,c.getY(i)*f,c.getZ(i)*f)}return q};
 const inst=(geo,mat)=>{const m=new THREE.InstancedMesh(geo,mat,NC);m.frustumCulled=false;mat.transparent=true;m.renderOrder=7;scene.add(m);return m}   // drawn after the see-through lines;
 const sets=[car(true),car(false)].map(c=>[inst(shade(c.body),new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true})),inst(c.glass,new THREE.MeshBasicMaterial({color:'#fffaf0'})),inst(c.paint,lam('#fff',{vertexColors:true}))]);
 sets[0][0].onBeforeRender=()=>gl.clearDepth();        // trams are never hidden by a building or a tree
-const halo=new THREE.Mesh(new THREE.RingGeometry(.91,1,56),new THREE.MeshBasicMaterial({color:'#fff3e4',depthTest:false,transparent:true}));halo.renderOrder=5;scene.add(halo);
+const halo=new THREE.Mesh(new THREE.RingGeometry(.91,1,56),new THREE.MeshBasicMaterial({color:'#e1007f',depthTest:false,transparent:true}));halo.renderOrder=5;scene.add(halo);
 // light on the track: white beam in front, red glow behind, and a halo that makes trams shine from afar
-const lightMat=(frag)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec2 u;varying vec3 c;void main(){u=uv;c=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;varying vec3 c;void main(){float a='+frag+';gl_FragColor=vec4(c*a,1.);}'});
+const lightMat=(frag)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 u;varying vec3 c;void main(){u=uv;c=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;varying vec3 c;void main(){float a='+frag+';gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}'});
 const lamp=(geo,frag,n,order)=>{const m=new THREE.InstancedMesh(geo,lightMat(frag),n);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
 const beams=lamp(new THREE.PlaneGeometry(1,1).translate(.5,0,0),'pow(1.-u.x,1.4)*smoothstep(0.,.18,u.y)*smoothstep(1.,.82,u.y)',300,6),glows=lamp(new THREE.PlaneGeometry(1,1),'pow(max(0.,1.-length(u-.5)*2.),2.2)',160,8);
-glows.material.depthTest=false;beams.material.side=THREE.DoubleSide;beams.material.depthTest=false;const WHITE=new THREE.Color('#fff8e8'),RED=new THREE.Color('#ff4a38'),glowC={};for(const l in COLOR)glowC[l]=new THREE.Color(COLOR[l]).lerp(new THREE.Color('#fff'),.55);
+glows.material.depthTest=false;beams.material.side=THREE.DoubleSide;beams.material.depthTest=false;const WHITE=new THREE.Color('#fff8e8'),RED=new THREE.Color('#ff2a2a'),glowC={};for(const l in COLOR)glowC[l]=new THREE.Color(COLOR[l]).lerp(new THREE.Color('#fff'),.1);
 const paintC={};for(const l in COLOR)paintC[l]=new THREE.Color(COLOR[l]);
 
 /* ---------- stations ---------- */
-const stBase=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#1d0b14'}),stations.length);
+const stBase=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#0c3f58'}),stations.length);
 const stTop=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#fff'}),stations.length);
 [stBase,stTop].forEach(m=>{m.frustumCulled=false;m.material.transparent=true;m.renderOrder=m===stTop?6:5;scene.add(m)});
 
 const bars=stations.map(t=>{const r=routes.filter(q=>q.stops.includes(t.id)),q=point(r[0],r[0].at[r[0].stops.indexOf(t.id)]);return{x:q.x,y:q.y,nx:q.nx,ny:q.ny,h:q.h,lo:Math.min(...r.map(v=>v.slot)),hi:Math.max(...r.map(v=>v.slot))}});
 /* ---------- labels ---------- */
 let boxes=[];
-const label=(txt,x,y,o={})=>{const{size=14,w=600,col='#ffffff',it='',force}=o;g.font=`${it} ${w} ${size}px Overpass,"Segoe UI",sans-serif`;const tw=g.measureText(txt).width;x=x-tw/2;const b=[x-5,y-size,x+tw+5,y+6];
-  if(!force&&(b[0]<2||b[2]>VW-(wide()?4:62)||b[1]<(wide()?4:154)||(wide()&&b[0]<440&&(b[3]>VH-sheetH-20||b[1]<154))||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])))return;
-  boxes.push(b);g.lineWidth=4.5;g.lineJoin='round';g.strokeStyle='#221e28d9';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y)};
+const label=(txt,x,y,o={})=>{const{size=14,w=600,col='#16242c',it='',force}=o;g.font=`${it} ${w} ${size}px Montserrat,"Segoe UI",sans-serif`;const tw=g.measureText(txt).width;x=x-tw/2;const b=[x-5,y-size,x+tw+5,y+6];
+  if(!force&&(b[0]<2||b[2]>VW-(wide()?4:62)||b[1]<(wide()?4:72)||(wide()&&b[0]<440&&(b[3]>VH-sheetH-20||b[1]<72))||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])))return;
+  boxes.push(b);g.lineWidth=4.5;g.lineJoin='round';g.strokeStyle='#ffffffe6';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y)};
 const TOWNS=[['BORDEAUX',-.590,44.8420],['MÉRIGNAC',-.662,44.8395],['PESSAC',-.641,44.8085],['TALENCE',-.603,44.8125],['BÈGLES',-.541,44.8030],['CENON',-.522,44.8600],['LORMONT',-.531,44.8765],['FLOIRAC',-.522,44.8375],['BRUGES',-.606,44.8900],['LE BOUSCAT',-.612,44.8615],['EYSINES',-.648,44.8900],['BLANQUEFORT',-.632,44.9100],['VILLENAVE-D’ORNON',-.557,44.7800]],
  AREAS=[['CHARTRONS',-.5735,44.8560],['LA BASTIDE',-.5535,44.8435],['MÉRIADECK',-.5865,44.8395],['SAINT-PIERRE',-.5720,44.8398],['SAINT-MICHEL',-.5665,44.8330],['BACALAN',-.5530,44.8690],['BASSINS À FLOT',-.5585,44.8645],['EURATLANTIQUE',-.5480,44.8245],['NANSOUTY',-.5700,44.8215],['SAINT-SEURIN',-.5870,44.8455],['LA VICTOIRE',-.5770,44.8295]];
 const hub=s=>s.lines.size>2||s.svcs.some(([v,i])=>i===0);
@@ -515,7 +522,7 @@ const draw=()=>{
   const rs=Math.max(clamp(s*40,1.9,4)/s,5);
   stations.forEach((t,i)=>{const on=sel?.type==='station'&&sel.s===t,off=solo&&!t.lines.has(solo),r=off?0:rs*(t.lines.size>1?1.4:1)*(on?1.5:1);t.p=off?null:P(t.x,t.y,LZ*1.5);
     const b=bars[i],y0=(b.lo+b.hi)/2*LW*1.22,wd=(b.hi-b.lo)*LW*1.22+LW*2.1,th=r*1.15,X=b.x+b.nx*y0,Y=b.y+b.ny*y0;Q.setFromAxisAngle(Z,b.h);
-    M.compose(tmp.set(X,Y,LZ*1.3),Q,V(r?th+1.6/s:.001,r?wd+1.6/s:.001,1.5));stBase.setMatrixAt(i,M);M.compose(tmp.set(X,Y,LZ*1.3+.8),Q,V(r?th:.001,r?wd:.001,1.6));stTop.setMatrixAt(i,M);stTop.setColorAt(i,C.set(on?'#ffc94f':'#fff3e4'))});
+    M.compose(tmp.set(X,Y,LZ*1.3),Q,V(r?th+1.6/s:.001,r?wd+1.6/s:.001,1.5));stBase.setMatrixAt(i,M);M.compose(tmp.set(X,Y,LZ*1.3+.8),Q,V(r?th:.001,r?wd:.001,1.6));stTop.setMatrixAt(i,M);stTop.setColorAt(i,C.set(on?'#e1007f':'#ffffff'))});
   stBase.instanceMatrix.needsUpdate=stTop.instanceMatrix.needsUpdate=stTop.instanceColor.needsUpdate=true;
   let nb=0,ng=0;const k=Math.max(clamp(s*250,13,74)/(44*s),1.25),wk=Math.max(k*1.3,LW*1.5/2.7),tz=LZ*1.2+rs*.34,n=[0,0];trams=[];halo.visible=false;
   svcs.forEach(v=>{if(!visible(v.line))return;const k1=Math.floor((T-v.phase)/HEAD),k0=Math.ceil((T-v.phase-v.T)/HEAD);
@@ -533,23 +540,23 @@ const draw=()=>{
   sets.forEach((set,i)=>set.forEach((m,j)=>{m.count=Math.min(n[i],NC);m.instanceMatrix.needsUpdate=true;if(j===0&&m.instanceColor)m.instanceColor.needsUpdate=true}));
   gl.render(scene,eye);
   g.clearRect(0,0,VW,VH);boxes=[];
-  if(sel?.type==='station'&&sel.s.p)label(sel.s.name,sel.s.p[0],sel.s.p[1]-18,{size:18,w:800,force:1,col:'#ffd98a'});
+  if(sel?.type==='station'&&sel.s.p)label(sel.s.name,sel.s.p[0],sel.s.p[1]-18,{size:18,w:800,force:1,col:'#e1007f'});
   trip?.legs?.forEach(l=>[l.s.stops[l.i],l.s.stops[l.j]].forEach(i=>{const t=stations[i];if(t.p)label(t.name,t.p[0],t.p[1]-15,{size:15,w:800})}));
-  if(s>.09)marks.forEach(m=>{const p=P(m.x,m.y,m.z);if(p&&p[2]>.45)label(m.n,p[0],p[1]-7,{size:13,w:400,col:'#d5cddb'})});
-  for(const q of[[-.5682,44.8475],[-.5425,44.8685],[-.5325,44.8215]]){const p=P(...at(...q));if(p&&p[2]>.3)label('Garonne',p[0],p[1],{size:15,w:400,it:'italic',col:'#cfe3ee'})}
-  const disc=(x,y,l,q=8)=>{g.beginPath();g.arc(x,y,q,0,TAU);g.fillStyle=COLOR[l];g.fill();g.fillStyle='#1c1820';g.font=`800 ${q*1.35}px Overpass,"Segoe UI",sans-serif`;g.textAlign='center';g.fillText(l,x,y+q*.5);g.textAlign='left'};
-  const free=b=>!boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])&&b[0]>4&&b[2]<VW-(wide()?4:62)&&b[1]>(wide()?4:154);
+  if(s>.09)marks.forEach(m=>{const p=P(m.x,m.y,m.z);if(p&&p[2]>.45)label(m.n,p[0],p[1]-7,{size:13,w:400,col:'#566771'})});
+  for(const q of[[-.5682,44.8475],[-.5425,44.8685],[-.5325,44.8215]]){const p=P(...at(...q));if(p&&p[2]>.3)label('Garonne',p[0],p[1],{size:15,w:400,it:'italic',col:'#0a5f86'})}
+  const disc=(x,y,l,q=8)=>{g.beginPath();g.arc(x,y,q,0,TAU);g.fillStyle=COLOR[l];g.fill();g.fillStyle='#fff';g.font=`800 ${q*1.35}px Montserrat,"Segoe UI",sans-serif`;g.textAlign='center';g.fillText(l,x,y+q*.5);g.textAlign='left'};
+  const free=b=>!boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])&&b[0]>4&&b[2]<VW-(wide()?4:62)&&b[1]>(wide()?4:72);
   // tram tags: line letter at the head, pointing where it goes, with its next stop
-  if(s>.1){const near=[...trams].filter(o=>o.hp&&o.hp[0]>0&&o.hp[0]<VW&&o.hp[1]>120&&o.hp[1]<VH-(wide()?0:sheetH)).sort((a,b)=>(sel?.key===b.key)-(sel?.key===a.key)||Math.hypot(a.hp[0]-CX,a.hp[1]-CY)-Math.hypot(b.hp[0]-CX,b.hp[1]-CY)).filter((o,i,a)=>!a.slice(0,i).some(p=>Math.hypot(p.hp[0]-o.hp[0],p.hp[1]-o.hp[1])<17));let shown=0;
+  if(s>.1){const near=[...trams].filter(o=>o.hp&&o.hp[0]>0&&o.hp[0]<VW&&o.hp[1]>72&&o.hp[1]<VH-(wide()?0:sheetH)).sort((a,b)=>(sel?.key===b.key)-(sel?.key===a.key)||Math.hypot(a.hp[0]-CX,a.hp[1]-CY)-Math.hypot(b.hp[0]-CX,b.hp[1]-CY)).filter((o,i,a)=>!a.slice(0,i).some(p=>Math.hypot(p.hp[0]-o.hp[0],p.hp[1]-o.hp[1])<17));let shown=0;
     near.forEach(o=>{const[x,y]=o.hp,q=10;if(o.go){const a=Math.atan2(o.go[1]-y,o.go[0]-x);g.beginPath();g.moveTo(x+Math.cos(a)*(q+6),y+Math.sin(a)*(q+6));g.lineTo(x+Math.cos(a+.75)*q,y+Math.sin(a+.75)*q);g.lineTo(x+Math.cos(a-.75)*q,y+Math.sin(a-.75)*q);g.fillStyle=COLOR[o.s.line];g.fill()}
-      g.beginPath();g.arc(x,y,q+1.5,0,TAU);g.fillStyle='#f4eef0';g.fill();disc(x,y,o.s.line,q);boxes.push([x-q,y-q,x+q,y+q])});
+      g.beginPath();g.arc(x,y,q+1.5,0,TAU);g.fillStyle='#ffffff';g.fill();disc(x,y,o.s.line,q);boxes.push([x-q,y-q,x+q,y+q])});
     near.forEach(o=>{const[x,y]=o.hp,q=10;if(shown>=(s>.3?6:3))return;const i=o.w.stopped?o.w.i:o.w.i+1,st=stations[o.s.stops[i]].name,m=Math.abs(o.s.dist[i]-o.w.d),d=o.w.stopped?'à quai':m>950?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(50,Math.round(m/50)*50)+' m';
-      g.font='600 13px Overpass,"Segoe UI",sans-serif';const w1=g.measureText(st).width;g.font='400 13px Overpass,"Segoe UI",sans-serif';const w2=g.measureText(d).width,W0=w1+w2+32;
+      g.font='600 13px Montserrat,"Segoe UI",sans-serif';const w1=g.measureText(st).width;g.font='400 13px Montserrat,"Segoe UI",sans-serif';const w2=g.measureText(d).width,W0=w1+w2+32;
       for(const up of[1,-1]){const b=[x-W0/2,up>0?y-46:y+20,x+W0/2,up>0?y-20:y+46];b[0]=Math.max(6,b[0]);b[2]=b[0]+W0;if(!free(b))continue;boxes.push(b);shown++;
-        g.strokeStyle='#f4eef0';g.lineWidth=1.5;g.beginPath();g.moveTo(x,up>0?b[3]:b[1]);g.lineTo(x,y-up*q);g.stroke();g.beginPath();g.roundRect?g.roundRect(b[0],b[1],W0,26,13):g.rect(b[0],b[1],W0,26);g.fillStyle='#1c1820ee';g.fill();
-        g.fillStyle='#fff';g.font='600 13px Overpass,"Segoe UI",sans-serif';g.fillText(st,b[0]+12,b[1]+18);g.fillStyle='#b9b2c0';g.font='400 13px Overpass,"Segoe UI",sans-serif';g.fillText(d,b[0]+20+w1,b[1]+18);break}})}
+        g.strokeStyle='#0b3b52';g.lineWidth=1.5;g.beginPath();g.moveTo(x,up>0?b[3]:b[1]);g.lineTo(x,y-up*q);g.stroke();g.beginPath();g.roundRect?g.roundRect(b[0],b[1],W0,26,13):g.rect(b[0],b[1],W0,26);g.fillStyle='#0b3b52f2';g.fill();
+        g.fillStyle='#fff';g.font='600 13px Montserrat,"Segoe UI",sans-serif';g.fillText(st,b[0]+12,b[1]+18);g.fillStyle='#bfe3f2';g.font='400 13px Montserrat,"Segoe UI",sans-serif';g.fillText(d,b[0]+20+w1,b[1]+18);break}})}
   // names of towns and districts
-  (s<.085?TOWNS:s<.6?AREAS:[]).forEach(([n,lon,lat])=>{const p=P(...at(lon,lat));if(p&&p[2]>.3)label([...n].join('\u2009'),p[0],p[1],{size:s<.085?15:13,w:600,col:'#e4dfe8b8'})});
+  (s<.085?TOWNS:s<.6?AREAS:[]).forEach(([n,lon,lat])=>{const p=P(...at(lon,lat));if(p&&p[2]>.3)label([...n].join('\u2009'),p[0],p[1],{size:s<.085?15:13,w:600,col:'#3d5a69c0'})});
   let c=0;const max=s>.09?40:s>.05?26:12;for(const t of rank){if(c>=max)break;if(!t.p||t.p[2]<.35||(s<.05&&!solo&&!hub(t)))continue;const b=boxes.length;label(t.name,t.p[0],t.p[1]-(s>.12?30:12),{size:hub(t)?14:13});if(boxes.length>b){c++;if(s>.12){const L=[...t.lines].sort(),x=t.p[0]-(L.length-1)*9.5;const B=[x-9,t.p[1]-25,x+L.length*19-9,t.p[1]-6];if(!boxes.some(q=>B[0]<q[2]&&B[2]>q[0]&&B[1]<q[3]-6&&B[3]>q[1])){L.forEach((l,i)=>disc(x+i*19,t.p[1]-16,l));boxes.push(B)}}}}
 };
 
@@ -571,7 +578,7 @@ const body=$('body');let shown='';
 const put=h=>{if(h===shown)return;shown=h;const y=body.scrollTop,f=body.contains(document.activeElement)&&document.activeElement.dataset.a;body.innerHTML=h;body.scrollTop=y;if(f)body.querySelector(`[data-a="${f}"]`)?.focus();if($('sheet').offsetHeight!==sheetH)layout()};
 const X='<button class="x" data-a="close" aria-label="Fermer">&times;</button>';
 const render=()=>{
-  $('clock').firstChild.textContent=hhmm(T);
+  $('clock').textContent=hhmm(T);if((sel||trip)&&(sel||trip)!==opened)document.body.classList.remove('mini');opened=sel||trip;document.body.classList.toggle('detail',!!(sel||trip)&&!document.body.classList.contains('searching'));
   if(sel?.type==='tram'){const e=T-sel.s.phase-sel.k*HEAD,s=sel.s;if(e>s.T){const id=s.stops.at(-1);follow=null;sel={type:'station',s:stations[id]};return render()}
     const w=where(s,e),rest=s.stops.map((id,i)=>i).filter(i=>i>(w.stopped?w.i-1:w.i)).slice(0,4);
     put(`<div class="head">${pill(s.line)}<div><h2>${s.dest}</h2><p class="sub">${w.stopped?'À quai : '+stations[s.stops[w.i]].name:'Prochain arrêt : '+stations[s.stops[w.i+1]].name}</p></div>${X}</div>
@@ -587,18 +594,18 @@ const render=()=>{
     ${l?`<p class="total">${Math.round((l.at(-1).arr-trip.t)/60)} min</p><p class="sub">Départ à ${hhmm(trip.t)}, arrivée à ${hhmm(l.at(-1).arr)}, ${l.length===1?'sans correspondance':l.length===2?'1 correspondance':l.length-1+' correspondances'}</p><div style="margin-top:10px">
     ${l.map(v=>`<div class="row">${pill(v.s.line)}<span>${stations[v.s.stops[v.i]].name} vers <b style="white-space:normal">${stations[v.s.stops[v.j]].name}</b><br><small>Direction ${v.s.dest}, ${v.j-v.i} arrêt${v.j-v.i>1?'s':''}</small></span><b>${hhmm(v.dep)}</b></div>`).join('')}</div>
     <div class="acts"><button data-a="swap">Inverser</button><button data-a="again">Partir maintenant</button></div>`:trip.from!=null&&trip.from===trip.to?'<p class="sub">Le départ et l\'arrivée sont la même station.</p>':''}`)}
-  else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div><p style="margin:10px 0">Les positions et les horaires sont simulés : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p><p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : choix de cette page. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
-  else put(`<h1>Le tram de Bordeaux en relief</h1><p class="sub">${trams.length} trams simulés${solo?' sur la ligne '+solo:''}. Touchez un tram ou une station.</p><div class="acts"><button class="main" data-a="demo">Aéroport vers gare</button><button data-a="ride">Suivre un tram</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
+  else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div><p style="margin:10px 0">Les positions et les horaires sont simulés : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p><p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 5 %. Toits et couleurs interprétés, trams agrandis pour rester visibles.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : celles du réseau. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
+  else put(`<p class="sub">${trams.length} trams simulés${solo?' sur la ligne '+solo:''}. Touchez un tram ou une station.</p><div class="acts"><button data-a="ride">Suivre un tram</button><button data-a="demo">Aéroport vers gare</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
 const byName=n=>stations.find(s=>s.name===n).id;
 const center=(s,z=.3)=>{follow=null;want.x=s.x;want.y=s.y;want.s=Math.max(want.s,z)};
-const pick=s=>{trip=null;sel={type:'station',s};center(s);render();layout()};
+const pick=s=>{document.body.classList.remove('mini');trip=null;sel={type:'station',s};center(s);render();layout()};
 let chase=false;                       // the camera looks along the street until the viewer turns it
-const ride=o=>{trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,k:o.k};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
+const ride=o=>{document.body.classList.remove('mini');trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,k:o.k};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
 const go=()=>{trip.legs=null;if(trip.from!=null&&trip.to!=null&&trip.from!==trip.to){trip.t=T;trip.legs=plan(trip.from,trip.to,T);
   const ids=trip.legs.flatMap(l=>l.s.stops.slice(l.i,l.j+1)).map(i=>stations[i]),xs=ids.map(s=>s.x),ys=ids.map(s=>s.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
   render();layout();const w=(wide()?VW-460:VW-60)*.7,h=Math.max(160,VH-sheetH-160)*.85;follow=null;Object.assign(want,{x:(a+b)/2,y:(c+d)/2,b:0,t:.8,s:clamp(Math.min(w/(b-a+400),h/((d-c+400)*.8)),SMIN,.4)});solo=null;chips()}else{render();layout()}};
 let mode=null;
-const ask=m=>{mode=m;$('q').value='';$('q').placeholder={from:'Station de départ',to:"Station d'arrivée"}[m]||'Rechercher une station';$('q').focus();suggest()};
+const ask=m=>{mode=m;document.body.classList.remove('detail');document.body.classList.add('searching');$('q').value='';$('q').placeholder={from:'Station de départ',to:"Station d'arrivée"}[m]||'Rechercher une station';$('q').focus();suggest()};
 const acts={
   close(){if(trip&&sel?.type!=='info')trip=null;sel=null;follow=null},
   follow(){follow=follow===sel.key?null:sel.key;chase=!calm&&!!follow},
@@ -614,12 +621,12 @@ $('info').onclick=()=>{sel=sel?.type==='info'?null:{type:'info'};follow=null;ren
 /* ---------- search ---------- */
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 let found=[],cur=0;
-const suggest=()=>{const q=norm($('q').value);$('clear').hidden=!$('q').value&&!mode;
-  found=q?stations.filter(s=>(' '+norm(s.name)).includes(' '+q)||norm(s.name).includes(q)&&q.length>2).sort((a,b)=>norm(b.name).startsWith(q)-norm(a.name).startsWith(q)||b.lines.size-a.lines.size).slice(0,7):mode?rank.slice(0,6):[];cur=0;
-  $('sug').hidden=!(q||mode);$('sug').innerHTML=found.map((s,i)=>`<button type="button" data-i="${i}" class="${i?'':'on'}"><span>${s.name}</span>${[...s.lines].sort().map(pill).join('')}</button>`).join('')||'<p>Aucune station à ce nom.</p>'};
-const closeSearch=()=>{mode=null;$('q').value='';$('q').placeholder='Rechercher une station';$('q').blur();suggest()};
+const suggest=()=>{const q=norm($('q').value);document.body.classList.toggle('searching',!!(q||mode||document.activeElement===$('q')));$('clear').hidden=!$('q').value&&!mode;
+  found=q?stations.filter(s=>(' '+norm(s.name)).includes(' '+q)||norm(s.name).includes(q)&&q.length>2).sort((a,b)=>norm(b.name).startsWith(q)-norm(a.name).startsWith(q)||b.lines.size-a.lines.size).slice(0,7):document.body.classList.contains('searching')?rank.slice(0,6):[];cur=0;
+  $('sug').hidden=!document.body.classList.contains('searching');$('clear').hidden=$('sug').hidden;$('sug').innerHTML=found.map((s,i)=>`<button type="button" data-i="${i}" class="${i?'':'on'}"><span>${s.name}</span>${[...s.lines].sort().map(pill).join('')}</button>`).join('')||'<p>Aucune station à ce nom.</p>'};
+const closeSearch=()=>{mode=null;$('q').value='';$('q').placeholder='Rechercher une station';$('q').blur();suggest();render();layout()};
 const choose=s=>{const m=mode;closeSearch();if(m&&trip){sel=null;trip[m]=s.id;go();if(trip.from==null)ask('from');else if(trip.to==null)ask('to')}else pick(s)};
-$('q').oninput=suggest;$('clear').onclick=closeSearch;
+$('q').oninput=$('q').onfocus=suggest;$('clear').onclick=closeSearch;
 $('f').onsubmit=e=>{e.preventDefault();if(found[cur])choose(found[cur])};
 $('q').onkeydown=e=>{if(e.key==='Escape')closeSearch();if(/Arrow(Up|Down)/.test(e.key)&&found.length){e.preventDefault();cur=(cur+(e.key==='ArrowDown'?1:-1)+found.length)%found.length;[...$('sug').children].forEach((b,i)=>b.classList.toggle('on',i===cur))}};
 $('sug').onclick=e=>{const b=e.target.closest('[data-i]');if(b)choose(found[b.dataset.i])};
@@ -629,8 +636,11 @@ $('lines').innerHTML=Object.keys(COLOR).map(l=>`<button data-l="${l}" aria-label
 const chips=()=>{$('lines').classList.toggle('some',!!solo);[...$('lines').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===solo))};
 $('lines').onclick=e=>{const l=e.target.closest('button')?.dataset.l;if(!l)return;solo=solo===l?null:l;trip=null;if(sel?.type==='tram'&&solo&&sel.s.line!==solo){sel=null;follow=null}
   if(solo){const p=routes.filter(r=>r.line===solo).flatMap(r=>r.pts),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);follow=null;Object.assign(want,{x:(a+b)/2,y:(c+d)/2,s:fitS(),b:0,t:.8})}else if(!sel)home();chips();render();layout()};
-const speeds=()=>[...$('speed').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===speed));
-$('speed').onclick=e=>{const v=+e.target.dataset.v;if(v){speed=v;speeds()}};
+const speeds=()=>$('rate').textContent='×'+speed;
+$('rate').onclick=()=>{speed={1:20,20:60,60:1}[speed];speeds()};
+$('north').onclick=()=>{chase=false;want.b=cam.b-Math.atan2(Math.sin(cam.b),Math.cos(cam.b));cam.b-=want.b;want.b=0};
+{const h=$('grab');let y0=null,done=false;const mini=v=>{document.body.classList.toggle('mini',v);layout()};
+ h.onpointerdown=e=>{y0=e.clientY;done=false;h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(y0!==null&&!done&&Math.abs(e.clientY-y0)>14){done=true;mini(e.clientY>y0)}};h.onpointerup=h.onpointercancel=()=>y0=null;h.onclick=()=>{if(!done)mini(!document.body.classList.contains('mini'))}}
 const zoom=k=>want.s=clamp(want.s*k,SMIN,SMAX);
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').onclick=()=>{home();$('tilt').textContent='2D'};
 $('tilt').onclick=()=>{const flat=want.t>.3;chase=false;want.t=flat?0:1.08;if(flat)want.b=0;$('tilt').textContent=flat?'3D':'2D'};
@@ -660,7 +670,7 @@ let prevT=0,tick=0;
 const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034?.03:0);if(slow>.6&&quality>1&&!document.hidden){quality=quality>1.5?1.5:1;slow=0;resize()}prevT=ms;T+=dt*speed;
   if(follow){const[a,k]=follow.split(':').map(Number),s=svcs[a],e=T-s.phase-k*HEAD;if(e<=s.T){const d=where(s,e).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
   const k=calm?1:1-Math.exp(-dt*6);for(const i of['x','y','s','b','t'])cam[i]=lerp(cam[i],want[i],k);CX=lerp(CX,goal[0],k);CY=lerp(CY,goal[1],k);
-  draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
+  $('needle').style.transform=`rotate(${-cam.b}rad)`;draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
 addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));requestAnimationFrame(frame);
 }
 </script>

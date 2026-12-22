@@ -19,7 +19,7 @@ RÈGLES
 FICHIERS
 - index.html : la page (données, simulation, scène 3D, panneau, recherche, gestes)
 - three.min.js : Three.js 0.159, ne pas modifier
-- fonts.css : police Overpass embarquée, ne pas modifier
+- fonts.css : police Montserrat embarquée (OFL), ne pas modifier
 - tram-data.json : les données seules
 - BRIEF.md : le cahier des charges
 
@@ -72,6 +72,15 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+
+2026-12-22 11:52 - Couleurs proches de TBM et nouvelle disposition (Claude)
+- Demande de Mohammed : des couleurs de page qui ressemblent à TBM.
+- Panneaux blancs, bleu, rose, police Montserrat. Lignes A à F aux couleurs relevées sur infotbm.com.
+- Ville claire, Garonne bleue, voies bleu nuit. Pas de logo TBM, mention « non affiliée » conservée.
+- Une seule barre en haut (heure, vitesse, boussole, infos), le reste dans un panneau en bas qui se replie.
+- Corrigé : un trajet lancé panneau replié restait caché.
+- Vérifié en rendu logiciel, 390x780 et 1280x800 : recherche, trajet, repli, nord, vitesse, infos, page sans batiments.bin.
+- Non vérifié : fluidité sur un vrai téléphone.
 2026-12-22 11:38 - Nouveau style 3D d'après les captures de Mohammed (Claude)
 - Principe : ville grise et calme, voies sombres, trams en pleine couleur, avec notre propre style
 - Trams plus grands, vitres éclairées, phares devant, feux rouges derrière, halo de loin, jamais cachés
