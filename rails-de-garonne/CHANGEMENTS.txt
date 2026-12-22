@@ -30,7 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
-[~] Claude - Élargir la carte à toute la métropole desservie par les bus, plus de zones grises (détail message Zénon 2026-12-22 21:56).
+[x] Claude - Élargir la carte à toute la métropole desservie par les bus, plus de zones grises (détail message Zénon 2026-12-22 21:56).
 [x] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
 [x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
@@ -152,6 +152,14 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 22:16 - Carte élargie à toute la métropole desservie (Claude)
+- 174 283 bâtiments en plus, 3 242 bois, 585 plans d'eau, 3 297 rues principales, à moins de 650 m d'un arrêt de bus ou de tram.
+- Produit par outils/metropole.mjs, lancé par GitHub Actions (.github/workflows/metropole.yml), 56 secondes, journal dans outils/metropole.log.
+  Pour relancer : modifier metropole.mjs, ou bouton Run workflow dans l'onglet Actions.
+- ville/ : 463 carrés de 1 km (5,62 Mo), chargés autour de la vue et retirés au loin. ville/sol.json : bois, eau, rues.
+- Vérifié en rendu logiciel sur Saint-Médard, Pessac et la vue d'ensemble : 690 000 à 815 000 triangles, moins qu'avant au centre.
+- Non vérifié : fluidité sur un vrai téléphone. Pas d'ombres portées hors du centre, pas d'arbres en relief dans les bois.
+
 2026-12-22 21:56 - Élargir la carte, demande de Mohammed (Zénon)
 - Mohammed : toutes les zones couvertes par des bus, donc tout Bordeaux,
   plus de zones grises là où un bus passe

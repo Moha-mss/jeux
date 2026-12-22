@@ -359,11 +359,11 @@ const roof=(l,w,h,x=0,y=0,z=0)=>{const a=l/2,b=w/2,k=Math.max(0,a-b),p=[[-a,-b,0
 const water=[DATA.water.garonne.map(W),DATA.water.lac.map(W)];
 {const s=new THREE.Shape([[-3e4,-3e4],[3e4,-3e4],[3e4,3e4],[-3e4,3e4]].map(p=>new THREE.Vector2(...p)));
  water.forEach(w=>s.holes.push(new THREE.Path(w.map(p=>new THREE.Vector2(...p)))));
- const m=new THREE.Mesh(new THREE.ShapeGeometry(s),lam('#e3eaed'));m.receiveShadow=true;scene.add(m);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(s),lam('#e3eaed'));m.receiveShadow=true;m.renderOrder=-10;scene.add(m);
  const v=[];water.forEach(w=>w.forEach((a,i)=>{const b=w[(i+1)%w.length];v.push(a[0],a[1],0,b[0],b[1],0,b[0],b[1],-12,a[0],a[1],0,b[0],b[1],-12,a[0],a[1],-12)}));
  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.computeVertexNormals();scene.add(new THREE.Mesh(q,lam('#b9c9d1',{side:THREE.DoubleSide})))}
 const waterU={time:{value:0},eye:{value:V()},fogN:{value:0},fogF:{value:0},fogC:{value:new THREE.Color(NIGHT)}};
-scene.add(new THREE.Mesh(new THREE.PlaneGeometry(26000,26000).translate(0,0,-10),new THREE.ShaderMaterial({uniforms:waterU,
+const waterMat=new THREE.ShaderMaterial({uniforms:waterU,
  vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
  fragmentShader:`varying vec3 w;uniform float time,fogN,fogF;uniform vec3 eye,fogC;
  void main(){vec3 d=eye-w;float l=length(d);d/=l;vec2 p=w.xy;float f=clamp(1.-l/5200.,0.,1.);
@@ -372,7 +372,8 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(26000,26000).translate(0,0,-10)
  float sp=pow(max(dot(reflect(-S,N),d),0.),40.);vec3 c=mix(vec3(.17,.50,.70),vec3(.45,.72,.84),fr)+vec3(1.)*sp*.12+n.x*.12;
  gl_FragColor=vec4(mix(c,fogC,smoothstep(fogN,fogF,l)),1.);
  #include <colorspace_fragment>
- }`})));
+ }`});
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(44000,44000).translate(0,0,-10),(()=>{const m=waterMat.clone();m.uniforms=waterU;return m})()));
 
 /* ---------- the city: generated buildings, kept off tracks, water, squares and parks ---------- */
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -471,10 +472,10 @@ const tileMesh=list=>{
     b.end=k});
   const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(pos.slice(0,v*3),3));q.setAttribute('normal',new THREE.BufferAttribute(nor.slice(0,v*4),4,true));q.setAttribute('color',new THREE.BufferAttribute(col.slice(0,v*4),4,true));q.setIndex(new THREE.BufferAttribute(v>65535?ix.slice(0,k):new Uint16Array(ix.subarray(0,k)),1));
   q.computeBoundingSphere();const M3=new THREE.Mesh(q,cityMat);M3.scale.setScalar(.05);M3.position.set(ox,oy,0);M3.castShadow=M3.receiveShadow=true;M3.userData={few:list[Math.floor(list.length*.16)].end,some:list[Math.floor(list.length*.42)].end,all:k};return M3};
-const parseCity=buf=>{const d=new DataView(buf);if(String.fromCharCode(...new Uint8Array(buf,0,4))!=='RDG1')throw Error('format');const N=d.getUint32(4,true),T=new Map();let o=8;
+const parseCity=(buf,size=500)=>{const d=new DataView(buf);if(String.fromCharCode(...new Uint8Array(buf,0,4))!=='RDG1')throw Error('format');const N=d.getUint32(4,true),T=new Map();let o=8;
   for(let i=0;i<N;i++){const n=d.getUint8(o),h=d.getUint8(o+1)*.5*ZS,g=Math.min(3,d.getUint8(o+2)),t=clamp(d.getUint8(o+3)*.25||2.4,1.4,5)*ZS;o+=4;const p=[];let s=0,cx=0,cy=0;for(let j=0;j<n;j++,o+=4)p.push([d.getInt16(o,true)*.5,d.getInt16(o+2,true)*.5]);
     p.forEach((a,j)=>{const b=p[(j+1)%n];s+=a[0]*b[1]-b[0]*a[1];cx+=a[0]/n;cy+=a[1]/n});if(keep.some(q=>(q[0]-cx)**2+(q[1]-cy)**2<q[2]**2))continue;
-    const a=Math.floor(cx/500),b=Math.floor(cy/500),k=a+','+b;let L=T.get(k);if(!L){T.set(k,L=[]);L.ox=a*500+250;L.oy=b*500+250}L.push({p,h,g,t,s:Math.abs(s)/2})}
+    const a=Math.floor(cx/size),b=Math.floor(cy/size),k=a+','+b;let L=T.get(k);if(!L){T.set(k,L=[]);L.ox=(a+.5)*size;L.oy=(b+.5)*size}L.push({p,h,g,t,s:Math.abs(s)/2})}
   return[...T.values()].sort((a,b)=>Math.hypot(a.ox,a.oy)-Math.hypot(b.ox,b.oy))};
 const loadCity=async()=>{
   const r=await fetch('batiments.bin');if(!r.ok)throw Error(r.status);const lists=parseCity(await r.arrayBuffer());let first=true;
@@ -485,8 +486,27 @@ const loadCity=async()=>{
   try{const a=await fetch('arbres.bin');if(!a.ok)throw 0;const d=new DataView(await a.arrayBuffer()),n=d.getUint32(4,true),t=[];for(let i=0;i<n;i++){const o=8+i*5,x=d.getInt16(o,true)*.5,y=d.getInt16(o+2,true)*.5,h=clamp(d.getUint8(o+4)*.25,3,16)*.85;if(busy(x,y,-27))continue;t.push([x,y,i%6,h*.72,h*.72,h])}
     for(let i=t.length-1;i>0;i--){const j=rnd()*(i+1)|0;[t[i],t[j]]=[t[j],t[i]]}scene.remove(woods);woods=place(treeGeo,treeMat,t,()=>C.setHSL(.12+rnd()*.12,.3,.6+rnd()*.3));gl.shadowMap.needsUpdate=true}catch(e){}
 };
+/* ---------- the rest of the metropolis: 1 km squares in ville/, loaded around the view and dropped when far ---------- */
+const cells=new Map();let cellsReady=false,cellBusy=0,cellTick=0;const cellQueue=[];
+const loadCell=async c=>{cellBusy++;try{const r=await fetch('ville/'+c.k+'.bin');if(!r.ok)throw 0;cellQueue.push([c,parseCity(await r.arrayBuffer(),1000)])}catch(e){c.st=0;c.retry=performance.now()+20000}cellBusy--};
+const around=()=>{if(!cellsReady)return;
+  if(cellQueue.length){const[c,L]=cellQueue.shift();c.m=L.map(l=>{l.sort((a,b)=>b.s*b.h-a.s*a.h);const m=tileMesh(l);m.castShadow=false;m.userData.ext=1;tiles.push(m);scene.add(m);return m});c.st=2}
+  const now=performance.now();if(now-cellTick<350)return;cellTick=now;if(cam.s<.055)return;
+  const R=clamp(VH/cam.s*1.1,1500,3600),fx=cam.x+sb*R*.35,fy=cam.y+cb*R*.35,near=[];let n=0;
+  cells.forEach(c=>{c.d=Math.hypot(c.x-fx,c.y-fy);if(c.st)n++;if(!c.st&&c.d<R+500&&!(c.retry>now))near.push(c)});
+  near.sort((a,b)=>a.d-b.d);while(cellBusy<4&&near.length&&cellQueue.length<6){const c=near.shift();c.st=1;n++;loadCell(c)}
+  if(n>70)[...cells.values()].filter(c=>c.st===2&&c.d>R+1500).sort((a,b)=>b.d-a.d).slice(0,n-70).forEach(c=>{c.m.forEach(m=>{scene.remove(m);m.geometry.dispose()});const gone=new Set(c.m);tiles=tiles.filter(m=>!gone.has(m));c.m=null;c.st=0})};
+// ground layers are painted right after the ground, without depth: no flicker, and everything else stands on them
+const paint=(geo,mat,o)=>{mat.depthTest=false;mat.depthWrite=false;const m=new THREE.Mesh(geo,mat);m.renderOrder=o;m.frustumCulled=false;scene.add(m);return m};
+const flat=async list=>{const v=[],ix=[];let t=performance.now();for(const q of list){const p=[];for(let i=0;i<q.length;i+=2)p.push(new THREE.Vector2(q[i],q[i+1]));const b=v.length/3;p.forEach(a=>v.push(a.x,a.y,0));THREE.ShapeUtils.triangulateShape(p,[]).forEach(f=>{const[a,c,d]=f.map(i=>p[i]),up=(c.x-a.x)*(d.y-a.y)-(c.y-a.y)*(d.x-a.x)>0;ix.push(b+f[0],b+f[up?1:2],b+f[up?2:1])});if(performance.now()-t>10){await new Promise(r=>setTimeout(r));t=performance.now()}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===2?1:0),3));g.setIndex(ix);return g};
+const roads=list=>{const v=[],ix=[],WD={1:17,2:13,3:10,4:7.5};for(const q of list){const w=WD[q[0]]/2,n=(q.length-1)/2,b=v.length/3,X=i=>q[1+i*2],Y=i=>q[2+i*2];for(let i=0;i<n;i++){const a=Math.max(0,i-1),c=Math.min(n-1,i+1);let dx=X(c)-X(a),dy=Y(c)-Y(a);const l=Math.hypot(dx,dy)||1;dx*=w/l;dy*=w/l;v.push(X(i)-dy,Y(i)+dx,0,X(i)+dy,Y(i)-dx,0);if(i)ix.push(b+i*2-2,b+i*2-1,b+i*2,b+i*2-1,b+i*2+1,b+i*2)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===2?1:0),3));g.setIndex(ix);return g};
+const loadMetro=async()=>{const i=await fetch('ville/index.json');if(!i.ok)return;for(const k in await i.json()){const[a,b]=k.split('_').map(Number);cells.set(k,{k,x:a*1000+500,y:b*1000+500,st:0})}cellsReady=true;
+  const S=await(await fetch('ville/sol.json')).json(),soil=c=>{const m=lam(c);return m};
+  paint(await flat(S.bois),soil('#cfe2bf'),-9).receiveShadow=true;paint(roads(S.rues),soil('#f8fbfc'),-8).receiveShadow=true;paint(await flat(S.eau),waterMat,-7)};
 // far quarters keep only their larger buildings (each tile lists them first)
-const detail=()=>{if(!realCity)return;const w=woods.instanceMatrix.count;woods.count=w>9000?Math.round(w*clamp(cam.s*2.6,.3,1)):w;tiles.forEach(m=>{const d=Math.hypot(m.position.x-eye.position.x,m.position.y-eye.position.y,eye.position.z),px=10*cam.s*dist/d,u=m.userData,c=px>(u.c===u.all?1.35:1.55)?u.all:px>.45?u.some:u.few;if(u.c!==c){u.c=c;m.geometry.setDrawRange(0,c)}})};
+const detail=()=>{if(!realCity)return;around();const w=woods.instanceMatrix.count;woods.count=w>9000?Math.round(w*clamp(cam.s*2.6,.3,1)):w;tiles.forEach(m=>{const d=Math.hypot(m.position.x-eye.position.x,m.position.y-eye.position.y,eye.position.z),px=10*cam.s*dist/d,u=m.userData;if(u.ext)m.visible=px>.5;const c=px>(u.c===u.all?1.35:1.55)?u.all:px>.45?u.some:u.few;if(u.c!==c){u.c=c;m.geometry.setDrawRange(0,c)}})};
 
 /* ---------- track ribbons: width follows the zoom ---------- */
 let solo=null,sel=null,follow=null,trip=null,trams=[],LW=18,LZ=2;
@@ -580,7 +600,7 @@ let boxes=[];
 const label=(txt,x,y,o={})=>{const{size=14,w=600,col='#16242c',it='',force}=o;g.font=`${it} ${w} ${size}px Montserrat,"Segoe UI",sans-serif`;const tw=g.measureText(txt).width;x=x-tw/2;const b=[x-5,y-size,x+tw+5,y+6];
   if(!force&&(b[0]<2||b[2]>VW-(wide()?4:62)||b[1]<(wide()?4:72)||(wide()&&b[0]<440&&(b[3]>VH-sheetH-20||b[1]<72))||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])))return;
   boxes.push(b);g.lineWidth=4.5;g.lineJoin='round';g.strokeStyle='#ffffffe6';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y)};
-const TOWNS=[['BORDEAUX',-.590,44.8420],['MÉRIGNAC',-.662,44.8395],['PESSAC',-.641,44.8085],['TALENCE',-.603,44.8125],['BÈGLES',-.541,44.8030],['CENON',-.522,44.8600],['LORMONT',-.531,44.8765],['FLOIRAC',-.522,44.8375],['BRUGES',-.606,44.8900],['LE BOUSCAT',-.612,44.8615],['EYSINES',-.648,44.8900],['BLANQUEFORT',-.632,44.9100],['VILLENAVE-D’ORNON',-.557,44.7800]],
+const TOWNS=[['BORDEAUX',-.590,44.8420],['MÉRIGNAC',-.662,44.8395],['PESSAC',-.641,44.8085],['TALENCE',-.603,44.8125],['BÈGLES',-.541,44.8030],['CENON',-.522,44.8600],['LORMONT',-.531,44.8765],['FLOIRAC',-.522,44.8375],['BRUGES',-.606,44.8900],['LE BOUSCAT',-.612,44.8615],['EYSINES',-.648,44.8900],['BLANQUEFORT',-.632,44.9100],['VILLENAVE-D’ORNON',-.557,44.7800],['SAINT-MÉDARD-EN-JALLES',-.717,44.8965],['LE HAILLAN',-.677,44.8720],['LE TAILLAN-MÉDOC',-.668,44.9040],['PAREMPUYRE',-.604,44.9490],['BASSENS',-.517,44.9020],['CARBON-BLANC',-.502,44.8955],['AMBARÈS-ET-LAGRAVE',-.485,44.9250],['ARTIGUES',-.489,44.8600],['BOULIAC',-.503,44.8160],['GRADIGNAN',-.614,44.7725],['MARTIGNAS-SUR-JALLE',-.775,44.8405],['SAINT-AUBIN-DE-MÉDOC',-.725,44.9110]],
  AREAS=[['CHARTRONS',-.5735,44.8560],['LA BASTIDE',-.5535,44.8435],['MÉRIADECK',-.5865,44.8395],['SAINT-PIERRE',-.5720,44.8398],['SAINT-MICHEL',-.5665,44.8330],['BACALAN',-.5530,44.8690],['BASSINS À FLOT',-.5585,44.8645],['EURATLANTIQUE',-.5480,44.8245],['NANSOUTY',-.5700,44.8215],['SAINT-SEURIN',-.5870,44.8455],['LA VICTOIRE',-.5770,44.8295]];
 const hub=s=>s.lines.size>2||s.svcs.some(([v,i])=>i===0);
 const rank=[...stations].sort((a,b)=>hub(b)-hub(a)||b.lines.size-a.lines.size);
@@ -770,11 +790,11 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.cl
 cv.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY],dx=n[0]-o[0],dy=n[1]-o[1];
   if(ptr.size===1){moved+=Math.hypot(dx,dy);if(moved<8)return;if(!grab){grab=1;snap()}
     if(e.buttons===2||e.ctrlKey){chase=false;cam.b=want.b=cam.b-dx*.006;cam.t=want.t=clamp(cam.t-dy*.005,0,1.24)}
-    else{follow=null;const a=ground(...o),b=ground(...n);const lim=Math.max(1,900/(cam.s*1000));const mx=clamp(a[0]-b[0],-3000*lim,3000*lim),my=clamp(a[1]-b[1],-3000*lim,3000*lim);cam.x=want.x=clamp(cam.x+mx,-11000,6000);cam.y=want.y=clamp(cam.y+my,-8500,9500)}}
+    else{follow=null;const a=ground(...o),b=ground(...n);const lim=Math.max(1,900/(cam.s*1000));const mx=clamp(a[0]-b[0],-3000*lim,3000*lim),my=clamp(a[1]-b[1],-3000*lim,3000*lim);cam.x=want.x=clamp(cam.x+mx,-16000,12000);cam.y=want.y=clamp(cam.y+my,-13000,16000)}}
   else if(ptr.size===2){chase=false;const other=[...ptr].find(([i])=>i!==e.pointerId)[1],v0=[o[0]-other[0],o[1]-other[1]],v1=[n[0]-other[0],n[1]-other[1]];if(!grab){grab=1;snap()}
     const mid=[(n[0]+other[0])/2,(n[1]+other[1])/2],a=ground(...mid);
     cam.s=want.s=clamp(cam.s*Math.hypot(...v1)/Math.max(20,Math.hypot(...v0)),SMIN,SMAX);let r=Math.atan2(v1[1],v1[0])-Math.atan2(v0[1],v0[0]);r=Math.atan2(Math.sin(r),Math.cos(r));cam.b=want.b=cam.b-r;setCam();
-    if(!follow){const b=ground(...mid);cam.x=want.x=clamp(cam.x+a[0]-b[0],-11000,6000);cam.y=want.y=clamp(cam.y+a[1]-b[1],-8500,9500)}}
+    if(!follow){const b=ground(...mid);cam.x=want.x=clamp(cam.x+a[0]-b[0],-16000,12000);cam.y=want.y=clamp(cam.y+a[1]-b[1],-13000,16000)}}
   setCam();ptr.set(e.pointerId,n)};
 const up=e=>{if(!ptr.delete(e.pointerId))return;if(!ptr.size){grab=null;if(e.type==='pointerup'&&moved<8&&e.button===0)tap(e.clientX,e.clientY)}};
 cv.onpointerup=cv.onpointercancel=up;cv.oncontextmenu=e=>e.preventDefault();
@@ -790,7 +810,7 @@ const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034
   else if(follow){const run=fresh(sel?.run);if(run&&T<=run.a.at(-1)+20){const s=run.s,d=spot(run).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
   const k=calm?1:1-Math.exp(-dt*6);for(const i of['x','y','s','b','t'])cam[i]=lerp(cam[i],want[i],k);CX=lerp(CX,goal[0],k);CY=lerp(CY,goal[1],k);
   $('needle').style.transform=`rotate(${-cam.b}rad)`;draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
-addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));listen();requestAnimationFrame(frame);
+addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().then(loadMetro).catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));listen();requestAnimationFrame(frame);
 }
 </script>
 </body>
