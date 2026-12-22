@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Test du flux en direct</title><pre id="o">en cours</pre><script>
+// Vérifie depuis une vraie page web que le flux SIRI Lite public répond, sa taille et sa forme.
+const B='https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/',K='AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt',o=document.getElementById('o'),L={A:59,B:60,C:61,D:62,E:163,F:164};o.textContent='';
+const say=t=>o.textContent+=t+'\n',find=(x,k)=>{if(!x||typeof x!='object')return;if(k in x)return x[k];for(const v of Object.values(x)){const r=find(v,k);if(r!==undefined)return r}};
+const get=async p=>{const t=performance.now(),r=await fetch(B+p+(p.includes('?')?'&':'?')+K),s=await r.text();return{j:JSON.parse(s),n:s.length,ms:Math.round(performance.now()-t),r}};
+(async()=>{say(new Date().toISOString());
+ for(const l in L)for(const d of[0,1])try{const{j,n,ms,r}=await get(`estimated-timetable.json?LineRef=bordeaux:Line:${L[l]}:LOC&DirectionRef=${d}`);const v=find(j,'EstimatedVehicleJourney')||[];
+  say(`${l}${d} ${r.status} ${n} car. ${ms} ms, ${v.length} courses, ts ${find(j,'ResponseTimestamp')}`);if(l=='A'&&!d){say(JSON.stringify(v[0]).slice(0,2600));say('clés '+Object.keys(v[0]||{}))}
+  for(const x of v.slice(0,40)){const c=(find(x,'EstimatedCall')||[]);say('  '+[x.DatedVehicleJourneyRef?.value||find(x,'DatedVehicleJourneyRef'),(find(x,'DestinationName')||[{}])[0]?.value,c.length,x.Cancellation,x.VehicleRef?.value,(c[0]||{}).ExpectedDepartureTime||(c[0]||{}).AimedDepartureTime,(c.at(-1)||{}).ExpectedArrivalTime].join(' | ').slice(0,200))}
+ }catch(e){say(`${l}${d} ERREUR ${e}`)}
+ for(const p of['lines-discovery.json','vehicle-monitoring.json?LineRef=bordeaux:Line:59:LOC','stoppoints-discovery.json'])try{const{j,n,ms,r}=await get(p);say(`${p} ${r.status} ${n} ${ms} ms ${JSON.stringify(j).slice(0,1500)}`)}catch(e){say(p+' ERREUR '+e)}
+ say('FIN')})();
+</script></html>
