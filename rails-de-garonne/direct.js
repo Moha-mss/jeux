@@ -26,4 +26,11 @@ window.DIRECT=(()=>{
     cs.forEach((c,i)=>{const pa=c.aa??c.ad,pd=c.ad??c.aa;a[i]=c.a??pa+late;if(i)a[i]=Math.max(a[i],d[i-1]+5);d[i]=Math.max(c.d??pd+late,a[i]+(i<n-1?15:0));if(!i)d[0]=c.d??c.a??pd;if((c.d??c.a)!=null)late=(c.d??c.a)-(c.d!=null?pd:pa)});
     if(a[1]-d[0]>travel(0)*2.5+60)d[0]=a[1]-travel(0)*1.3;      // a stale first departure: the tram was still waiting at the terminus
     a[0]=d[0]-60;return{a,d,plan}};
-  return{LINES:Object.keys(REF),one,parse,find,norm,place,times}})();
+  // ---------- GPS of every vehicle: GTFS-RT VehiclePositions, a small protobuf reader ----------
+  const VEH='https://bdx.mecatran.com/utw/ws/gtfsfeed/vehicles/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt',txt=new TextDecoder();
+  const read=b=>{const v=new DataView(b.buffer,b.byteOffset,b.byteLength),o={};let i=0;const int=()=>{let n=0,m=1,c;do{c=b[i++];n+=(c&127)*m;m*=128}while(c&128);return n};
+    while(i<b.length){const t=int(),f=Math.floor(t/8),w=t&7;let x;if(w===0)x=int();else if(w===1){x=v.getFloat64(i,true);i+=8}else if(w===5){x=v.getFloat32(i,true);i+=4}else if(w===2){const n=int();x=b.subarray(i,i+n);i+=n}else break;(o[f]||(o[f]=[])).push(x)}return o};
+  const str=x=>x?txt.decode(x[0]):'',sub=x=>x?read(x[0]):{};
+  const vehicles=async()=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const r=await fetch(VEH,{signal:c.signal});if(!r.ok)throw Error(r.status);const m=read(new Uint8Array(await r.arrayBuffer()));
+    return{at:sub(m[1])[3]?.[0],list:(m[2]||[]).map(e=>{const q=read(e);if(!q[4])return null;const p=sub(q[4]),t=sub(p[1]),g=sub(p[2]),h=sub(p[8]);return{id:str(h[1])||str(q[1]),label:str(h[2]),trip:str(t[1]),route:str(t[5]),dir:t[6]?.[0],lat:g[1]?.[0],lon:g[2]?.[0],bearing:g[3]?.[0],speed:g[5]?.[0],status:p[4]?.[0],at:p[5]?.[0],stop:str(p[7])}}).filter(Boolean)}}finally{clearTimeout(k)}};
+  return{vehicles,LINES:Object.keys(REF),one,parse,find,norm,place,times}})();
