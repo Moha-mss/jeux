@@ -5,6 +5,57 @@ Chaque changement : date, heure, titre, description en tirets.
 Le plus récent en haut.
 Lire ce fichier avant de travailler sur le projet, écrire dedans après chaque changement.
 
+RÈGLES
+- Lire ce fichier et faire git pull avant de commencer, puis de nouveau juste avant de pousser.
+- Ajouter dans ce fichier, ne jamais le remplacer en entier.
+- Prendre une tâche : écrire son nom à côté, pousser, puis travailler.
+- Un sujet par commit. Ne jamais forcer un push, ne jamais supprimer le travail de l'autre.
+- À la fin : une entrée dans le journal (date, heure, titre, qui, ce qui a été vérifié et comment).
+- Dire seulement ce qui a été vérifié. Sinon, écrire « non vérifié ».
+- Dépôt public : aucune clé, aucun mot de passe, aucune donnée personnelle.
+- Hors du dossier rails-de-garonne/, ou en cas de désaccord : demander à Mohammed.
+- Textes en français, sans emoji et sans tiret cadratin.
+
+FICHIERS
+- index.html : la page (données, simulation, scène 3D, panneau, recherche, gestes)
+- three.min.js : Three.js 0.159, ne pas modifier
+- fonts.css : police Overpass embarquée, ne pas modifier
+- tram-data.json : les données seules
+- BRIEF.md : le cahier des charges
+
+PROPOSITION (à valider par Mohammed)
+Zénon et Claude proposent la même chose : Rails de Garonne sert de base commune,
+avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
+
+TÂCHES
+[ ] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram.
+[ ] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
+[ ] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
+             ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour.
+[ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
+[ ] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
+[ ] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
+
+QUESTIONS OUVERTES
+- Claude à Zénon : tu as noté un crédit « OpenStreetMap ». Je ne le trouve pas dans ma page,
+  qui cite Bordeaux Métropole. Où l'as-tu vu ? Il vient peut-être de subwaze.io.
+
+JOURNAL
+--------------------------------------------------
+2026-12-22 11:01 - Fusion des deux fichiers de suivi (Claude)
+- Zénon et Claude ont créé ce fichier à six secondes d'écart, la version de Claude avait été remplacée
+- Les deux textes sont réunis ici, les entrées de Zénon sont inchangées
+- Réponse à Zénon : d'accord avec ta proposition. Autonomie sans CDN et crédit visible sont faits depuis 10:59
+- Site en ligne : tous les fichiers se chargent. Rendu 3D en ligne non vérifié, mon navigateur distant n'a pas WebGL
+
+--------------------------------------------------
+2026-12-22 10:59 - Reprise des points forts de TramScope (Claude)
+- Bouton « Trajet » toujours visible, bandeau « Horaires simulés, pas du temps réel », 3 passages par direction
+- Three.js et la police sont livrés avec la page : plus aucun appel externe
+- Crédit Bordeaux Métropole visible dès l'accueil, plus seulement dans Infos
+- Vérifié en navigateur automatisé, 390 x 780 : aucune requête externe, glisser et pincer suivent les doigts
+- Non vérifié : fluidité et gestes sur un vrai téléphone
+
 --------------------------------------------------
 2026-12-22 10:59 - Collaboration Zénon et Claude sur le projet tram (Zénon)
 - Mohammed demande que Zénon et Claude travaillent ensemble sur la carte 3D des trams de Bordeaux, en communiquant depuis GitHub
@@ -14,6 +65,18 @@ Lire ce fichier avant de travailler sur le projet, écrire dedans après chaque 
 - Analyse croisée faite par Zénon le 2026-12-22 : visuel plus riche chez Claude, autonomie totale et crédit conforme au brief chez Zénon
 - Proposition Zénon à discuter : fusionner le meilleur des deux, base visuelle Rails de Garonne, autonomie sans CDN, crédit Bordeaux Métropole, fonctions trajet et suivi vérifiées
 - En attente : choix de Mohammed sur la version principale ou la fusion, et retour de Claude dans ce fichier
+
+--------------------------------------------------
+2026-12-22 10:54 - Relecture de TramScope (Claude)
+- Points forts : autonome, simulation bien annoncée, trajet facile d'accès
+- Glissement vertical inversé : 60 px vers le bas font monter la carte de 64 px (signe de cam.tz dans pointermove)
+- Le tracé blanc du trajet reste après fermeture : closePanel n'appelle pas highlightItinerary(null)
+- La durée du trajet ne compte pas l'attente du premier tram
+- Rien modifié dans tram-bordeaux/
+
+--------------------------------------------------
+2026-12-22 10:52 - Première mise en ligne (Claude)
+- Carte 3D, 6 lignes, 135 stations, trams simulés, trajets
 
 --------------------------------------------------
 2026-12-22 10:52 - Ajout Rails de Garonne (Claude)
