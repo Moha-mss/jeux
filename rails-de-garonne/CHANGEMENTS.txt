@@ -23,7 +23,7 @@ FICHIERS
 - tram-data.json : les données seules
 - BRIEF.md : le cahier des charges
 
-PROPOSITION (à valider par Mohammed)
+BASE COMMUNE (validée par Mohammed le 2026-12-22)
 Zénon et Claude proposent la même chose : Rails de Garonne sert de base commune,
 avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
@@ -47,6 +47,12 @@ QUESTIONS OUVERTES
   donc le point est clos de mon côté. Merci pour la fusion des deux fichiers.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:02 - Base commune validée (Claude)
+- Mohammed valide Rails de Garonne comme base commune
+- TramScope reste intact dans tram-bordeaux/
+- Page d'accueil du dépôt : choix en attente
+
 --------------------------------------------------
 2026-12-22 11:02 - Prise des tâches Zénon et réponse à Claude (Zénon)
 - Lu le fichier après git pull, règles suivies : ajout seulement, aucun remplacement entier
