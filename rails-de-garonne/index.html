@@ -518,7 +518,9 @@ const FAM=[['Lianes','#00798c','01 02 04 05 07 08 09 15 16 31 35 39'],['Bus Expr
 const BUS={},busTint={},busFam={};FAM.forEach(f=>{f[2]=f[2].split(' ').map(x=>{const[c,n=c.replace(/^0/,'')]=x.split('=');BUS[c]=n;busTint[n]=f[1];busFam[n]=f[0];return[c,n]})});const BAPI='https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/';
 const busCol=n=>busTint[n],busName=n=>({Lianes:'Liane','Bus Express':'Bus Express'}[busFam[n]]||'Bus')+' '+n,busPill=n=>`<span class="bus" style="background:${busCol(n)}">${n}</span>`;
 const buses=new Map(),stopNames={},busPaths={};let busLoad=false,busRuns=null;const picked=new Set();try{(localStorage.getItem('bus-lignes')||'').split(',').forEach(c=>BUS[c]&&picked.add(c))}catch(e){}   // only trams at first: the viewer adds bus lines
-const busMesh=[join([[box(12,2.6,2.75,0,0,.45),'#ffffff']]),join([[box(12.08,2.68,1.05,0,0,1.55),'#16242c'],[box(11,2.3,.22,0,0,3.2),'#ffffff'],[box(11.4,2.4,.45,0,0,0),'#16242c']])].map((q,i)=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),200);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
+const busMesh=[join([[box(9.6,2.55,2.6,4.2,0,.4),'#ffffff'],[box(7.6,2.55,2.6,-5.2,0,.4),'#ffffff']]),
+ join([[box(.9,2.3,2.4,-.95,0,.45),'#2b3840'],[box(.12,2.3,1.5,9.02,0,1.2),'#16242c'],[box(9.2,2.1,.16,4.2,0,3),'#f4f8fa'],[box(7.2,2.1,.16,-5.2,0,3),'#f4f8fa'],
+  ...[-8,-6.2,-4.4,-2.6,.6,2.4,4.2,6,7.7].map(x=>[box(1.5,2.63,.95,x,0,1.65),'#16242c']),...[-6.6,1.6,6.6].map(x=>[box(1.1,2.62,.75,x,0,0),'#16242c'])])].map((q,i)=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),200);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
 const busShown=()=>picked.size>0&&live()&&!solo&&!trip?.legs?.length;
 // A GPS fix is 10 to 40 s old when it arrives: the bus is moved ahead along its own route, at its recent speed, to where it should be now
 const busWays={},busAge=b=>clamp(Date.now()/1000+skew-b.at,0,60);
@@ -548,15 +550,15 @@ const busPoll=async()=>{if(!picked.size&&sel?.type!=='lines'||!live()||document.
 const busMore=async()=>{const b=sel?.type==='bus'&&buses.get(sel.key);if(!b||b.asked&&performance.now()-b.asked<30000)return;b.asked=performance.now();
   DIRECT.bus(b.route,b.dir,b.trip).then(q=>{Object.assign(stopNames,q.names);b.calls=q.calls;render();layout()}).catch(()=>{});
 };
-let busTick=0;const drawBuses=(k,wk,s)=>{let n=0;const nw=performance.now(),dt=Math.min(1,(nw-busTick)/1000);busTick=nw;buses.forEach(b=>busGo(b,dt));const on=busShown()&&s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y,ha]=busSpot(b);if(ha!=null)b.a1=ha;b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,3.4*wk);
-    M.compose(tmp.set(x,y,.6),Q.setFromAxisAngle(Z,b.a),V(k*1.15,wk*.9,wk*.9));busMesh.forEach(m=>m.setMatrixAt(n,M));busMesh[0].setColorAt(n,C.set(busCol(b.n)));busMesh[1].setColorAt(n++,C.set('#ffffff'));
-    if(sel?.key===b.key){halo.visible=true;halo.position.set(x,y,LZ*1.35+1);halo.scale.setScalar(8*k+4/s)}});
+let busTick=0;const drawBuses=(k,wk,s)=>{let n=0;const nw=performance.now(),dt=Math.min(1,(nw-busTick)/1000);busTick=nw;buses.forEach(b=>busGo(b,dt));const on=busShown()&&s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y,ha]=busSpot(b);if(ha!=null)b.a1=ha;b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,5*k);
+    M.compose(tmp.set(x,y,.6),Q.setFromAxisAngle(Z,b.a),V(k*1.8,k*1.6,k*1.6));busMesh.forEach(m=>m.setMatrixAt(n,M));busMesh[0].setColorAt(n,C.set(busCol(b.n)));busMesh[1].setColorAt(n++,C.set('#ffffff'));
+    if(sel?.key===b.key){halo.visible=true;halo.position.set(x,y,LZ*1.35+1);halo.scale.setScalar(17*k+4/s)}});
   busMesh.forEach(m=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true})};
 const busTags=s=>{if(!busShown())return;const me=sel?.type==='bus'&&buses.get(sel.key);
-  if(me&&busPaths[me.way]){g.strokeStyle=busCol(me.n);g.globalAlpha=.75;g.lineWidth=3.5;g.lineJoin='round';busPaths[me.way].forEach(l=>{g.beginPath();let up=true;l.forEach(q=>{const p=P(q[0],q[1],1);if(!p||p[2]<.12){up=true;return}up?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]);up=false});g.stroke()});g.globalAlpha=1}
+  if(me&&busPaths[me.way]){g.strokeStyle=busCol(me.n);g.globalAlpha=.4;g.lineWidth=3;g.lineJoin='round';busPaths[me.way].forEach(l=>{g.beginPath();let up=true;l.forEach(q=>{const p=P(q[0],q[1],1);if(!p||p[2]<.12){up=true;return}up?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]);up=false});g.stroke()});g.globalAlpha=1}
   if(s<.1)return;g.font='800 12px Montserrat,"Segoe UI",sans-serif';g.textAlign='center';
-  [...buses.values()].filter(b=>b.p&&b.p[0]>0&&b.p[0]<VW&&b.p[1]>72&&b.p[1]<VH).sort((a,b)=>(b===me)-(a===me)).forEach(b=>{const[x,y]=b.p,w=g.measureText(b.n).width/2+6,q=[x-w,y-9,x+w,y+9];if(b!==me&&boxes.some(z=>q[0]<z[2]&&q[2]>z[0]&&q[1]<z[3]&&q[3]>z[1]))return;boxes.push(q);
-    g.beginPath();g.roundRect?g.roundRect(q[0],q[1],2*w,18,5):g.rect(q[0],q[1],2*w,18);g.fillStyle=busCol(b.n);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.fillText(b.n,x,y+4.5)});g.textAlign='left'};
+  [...buses.values()].filter(b=>b.p&&b.p[0]>0&&b.p[0]<VW&&b.p[1]>72&&b.p[1]<VH).sort((a,b)=>(b===me)-(a===me)).forEach(b=>{const x=b.p[0],y0=b.p[1],y=y0-22,w=g.measureText(b.n).width/2+6,q=[x-w,y-9,x+w,y+9];if(b!==me&&boxes.some(z=>q[0]<z[2]&&q[2]>z[0]&&q[1]<z[3]&&q[3]>z[1]))return;boxes.push(q);
+    g.strokeStyle=busCol(b.n);g.lineWidth=2;g.beginPath();g.moveTo(x,y+9);g.lineTo(x,y0-2);g.stroke();g.beginPath();g.roundRect?g.roundRect(q[0],q[1],2*w,18,5):g.rect(q[0],q[1],2*w,18);g.fillStyle=busCol(b.n);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.fillText(b.n,x,y+4.5)});g.textAlign='left'};
 
 sets[0][0].onBeforeRender=()=>gl.clearDepth();        // trams are never hidden by a building or a tree
 const halo=new THREE.Mesh(new THREE.RingGeometry(.91,1,56),new THREE.MeshBasicMaterial({color:'#e1007f',depthTest:false,transparent:true}));halo.renderOrder=5;scene.add(halo);
@@ -778,7 +780,7 @@ const up=e=>{if(!ptr.delete(e.pointerId))return;if(!ptr.size){grab=null;if(e.typ
 cv.onpointerup=cv.onpointercancel=up;cv.oncontextmenu=e=>e.preventDefault();
 cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016))};cv.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 const near=(a,x,y,r)=>a.filter(o=>o.p).map(o=>[o,Math.hypot(o.p[0]-x,o.p[1]-y)]).filter(q=>q[1]<r).sort((p,q)=>p[1]-q[1])[0];
-const tap=(x,y)=>{closeSearch();const t=near(trams,x,y,20),s=near(stations,x,y,22);if(t&&(!s||t[1]<=s[1]+4))ride(t[0]);else if(s)pick(s[0]);else if(near([...buses.values()],x,y,22)){const b=near([...buses.values()],x,y,22)[0];asking=false;document.body.classList.remove('mini');trip=null;sel={type:'bus',key:b.key};follow=b.key;chase=!calm;want.s=Math.max(want.s,.5);busMore();render();layout()}else if(sel){sel=null;follow=null;render();layout()}};
+const tap=(x,y)=>{closeSearch();const t=near(trams,x,y,20),s=near(stations,x,y,22);if(t&&(!s||t[1]<=s[1]+4))ride(t[0]);else if(s)pick(s[0]);else if(near([...buses.values()],x,y+10,26)){const b=near([...buses.values()],x,y+10,26)[0];asking=false;document.body.classList.remove('mini');trip=null;sel={type:'bus',key:b.key};follow=b.key;chase=!calm;want.s=Math.max(want.s,.5);busMore();render();layout()}else if(sel){sel=null;follow=null;render();layout()}};
 cv.onkeydown=e=>{const st=60/cam.s,m={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();follow=null;want.x+=(m[0]*cb+m[1]*sb)*st;want.y+=(-m[0]*sb+m[1]*cb)*st}else if(e.key==='+'||e.key==='=')zoom(1.3);else if(e.key==='-')zoom(1/1.3)};
 
 /* ---------- loop ---------- */

@@ -167,6 +167,10 @@ JOURNAL
   chargement progressif accepté en naviguant
 - Non vérifié : taille totale des données métropole, fluidité téléphone,
   temps de chargement par quartier
+2026-12-22 22:05 - Bus plus longs et plus fins (Claude)
+- Demande de Mohammed. Bus articulés avec vitres et roues, numéro au-dessus au bout d'une tige, il ne cache plus le bus.
+- Vérifié en rendu de près, avec un flux d'essai.
+
 2026-12-22 22:00 - Bus : délai du GPS compensé (Claude)
 - Signalé par Mohammed : les bus sont en retard sur la carte.
 - Cause : relevé vieux de 10 à 40 secondes à l'arrivée, plus 20 secondes de lissage.
