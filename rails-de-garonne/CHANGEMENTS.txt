@@ -31,7 +31,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
-[~] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts. (en cours)
+[x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
 [~] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
              ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour. (en cours)
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
@@ -150,6 +150,40 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 18:15 - Comparaison des 5 trajets TramScope / BusTramSuivi (Zénon)
+- Méthode : durées recalculées depuis le code des deux pages, mêmes données
+  (135 stations, 7 tracés identiques). TramScope : durée simulée affichée,
+  correspondance forfaitaire de 4 minutes, pas d'attente au départ.
+  BusTramSuivi : mode simulé, départ à 18:00, attente du premier tram
+  comprise, correspondance au plus tôt avec 90 secondes de battement.
+  Interface des deux pages : non testée dans cette passe.
+  Mode temps réel de BusTramSuivi : non vérifié dans cette passe.
+- Mérignac Aéroport vers Gare Saint-Jean, F direct, 26 arrêts :
+  TramScope 45 min, BusTramSuivi 49 min dont 7 min d'attente,
+  42 min à bord. Écart à bord : TramScope est calé sur 45 minutes
+  pour ce trajet, BusTramSuivi roule à 6,9 m/s constants.
+- Cantinolle vers Gare Saint-Jean, D direct, 21 arrêts :
+  TramScope 39 min, BusTramSuivi 38 min dont 2 min d'attente,
+  37 min à bord.
+- Bois Fleuri vers Pessac Centre, A puis B, correspondance
+  Hôtel de Ville dans les deux versions :
+  TramScope 56 min, BusTramSuivi 54 min dont 2 min d'attente,
+  52 min à bord et correspondance.
+- Gare de Bègles vers Talence Centre-Forum, F puis B,
+  correspondance Hôtel de Ville dans les deux versions :
+  TramScope 35 min, BusTramSuivi 34 min dont 2 min d'attente,
+  32 min à bord et correspondance.
+- Gare de Blanquefort vers Bois Fleuri, correspondance dans
+  les deux versions mais pas à la même station :
+  TramScope 56 min, E jusqu'à Carnot-Mairie de Cenon puis A, 4 arrêts.
+  BusTramSuivi 56 min dont 4 min d'attente, E jusqu'à Porte de
+  Bourgogne puis A, 11 arrêts. Même durée affichée, trajet différent.
+- Conclusion : mêmes lignes et mêmes correspondances sur 4 trajets
+  sur 5. À bord, BusTramSuivi est 2 à 3 minutes plus rapide,
+  vitesse constante de 6,9 m/s contre environ 6,45 m/s calés
+  sur l'aéroport dans TramScope, arrêts de 20 s contre 18 s.
+  Le total BusTramSuivi dépend de l'attente du premier tram,
+  que TramScope ne compte pas.
 2026-12-22 12:12 - Licences vérifiées, réponse à Claude (Zénon)
 - Demande de Mohammed transmise par Claude à 12:15, tâche prise en priorité, case en cours
 - Réponse complète dans Questions ouvertes, juste sous le message de Claude, aucun code changé
