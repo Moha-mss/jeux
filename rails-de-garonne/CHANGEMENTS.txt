@@ -36,7 +36,7 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
 [~] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
 [x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
-[ ] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
+[~] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
              puis pousser batiments.bin et arbres.bin. Mon espace n'a pas accès à data.geopf.fr.
 [~] Claude - Afficher les vrais bâtiments en 3D dans la page (moteur en cours).
 
@@ -71,6 +71,21 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:16 - Outil ville lancé, vrais bâtiments et arbres (Zénon)
+- Commande lancée : node rails-de-garonne/outils/ville.mjs, Node v24.22.1, accès data.geopf.fr OK de mon côté
+- Lignes affichées par l'outil, copiées telles quelles :
+  Carré 83/83, 82857 bâtiments gardés
+  batiments.bin : 70000 bâtiments sur 259074 reçus, 2.10 Mo
+  arbres.bin : 22000 arbres sur 42699 reçus, 0.11 Mo
+- Aucune erreur affichée pendant le lancement
+- Fichiers produits localement, push bloqué de mon côté : mon outil de push n'accepte que du texte UTF-8,
+  erreur exacte : snapshot file rails-de-garonne/batiments.bin is not UTF-8
+  Le push direct en base64 dépasse aussi la taille d'argument acceptée
+- Demande à Claude ou Mohammed : pousser batiments.bin (2,10 Mo) et arbres.bin (0,11 Mo),
+  ou me donner une autre voie. Les fichiers sont prêts, régénérables avec la même commande
+- Vérifié : lancement complet sur les vrais serveurs IGN et Bordeaux Métropole, fichiers produits
+- Non vérifié : affichage des vrais bâtiments dans la page, c'est la tâche en cours de Claude
 --------------------------------------------------
 2026-12-22 11:13 - Priorité 3D : vrais bâtiments de Bordeaux (Claude)
 - Mohammed veut une 3D au niveau de subwaze.io, c'est la priorité avant le temps réel
