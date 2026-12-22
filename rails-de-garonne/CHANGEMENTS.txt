@@ -30,7 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
-[ ] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
+[~] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
 [x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
 [~] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,

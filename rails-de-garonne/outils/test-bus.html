@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Test du flux des bus</title><pre id="o"></pre><script>
+// Vérifie depuis une vraie page web le flux GPS des bus, les lignes et les tracés (open data Bordeaux Métropole).
+const o=document.getElementById('o'),say=t=>o.textContent+=t+'\n',H='https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/';
+const get=async(p)=>{const t=performance.now(),r=await fetch(H+p),s=await r.text();let j=null;try{j=JSON.parse(s)}catch(e){}say(`${p.slice(0,110)} : ${r.status}, ${s.length} car., ${Math.round(performance.now()-t)} ms`);if(!j||!r.ok)say(s.slice(0,300));return j};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),cut=x=>JSON.stringify(x).slice(0,1100);
+(async()=>{try{
+ const v=await get('sv_vehic_p/exports/json');say(v.length+' véhicules');say(cut(v[0]));say(cut(v[1]));
+ const li=await get('sv_ligne_a/exports/json');say(cut(li[0]));const by={};for(const l of li)by[l.gid]=l;
+ const n={};for(const x of v){const l=by[x.rs_sv_ligne_a],k=l?l.libelle:'?'+x.rs_sv_ligne_a;n[k]=(n[k]||0)+1}say(JSON.stringify(n));
+ const keep=li.filter(l=>/^(Lianes|BUS EXPRESS|Express|Bus Express)/i.test(l.libelle||''));say('retenues '+keep.map(l=>l.gid+'='+l.libelle).join(', '));
+ const ch=await get('sv_chem_l/records?limit=2&where=rs_sv_ligne_a='+keep[0].gid);say(JSON.stringify(ch.results.map(c=>({...c,geo_shape:c.geo_shape?.geometry?.coordinates?.length}))).slice(0,1500));
+ const all=await get(`sv_chem_l/exports/json?select=gid,libelle,sens,vehicule,rs_sv_ligne_a,geo_shape&where=rs_sv_ligne_a in (${keep.map(l=>l.gid).join(',')})`);if(all)say(all.length+' tracés');
+ let last=null;for(let i=0;i<7;i++){const w=await(await fetch(H+'sv_vehic_p/exports/json')).json(),m=new Map(w.map(x=>[x.gid,x]));if(last){let mv=0,c=0;for(const[k,x]of m){const y=last.get(k);if(y){c++;if(x.geo_point_2d.lon!==y.geo_point_2d.lon||x.geo_point_2d.lat!==y.geo_point_2d.lat)mv++}}say(`+${i*5} s : ${mv} bougés sur ${c}, mdate max ${w.map(x=>x.mdate||'').sort().at(-1)}`)}last=m;await wait(5000)}
+}catch(e){say('ERREUR '+e)}say('FIN')})();
+</script></html>
