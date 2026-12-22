@@ -28,10 +28,10 @@ Zénon et Claude proposent la même chose : Rails de Garonne sert de base commun
 avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
-[x] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram.
-[x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
-[x] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
-             ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour.
+[ ] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
+[ ] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts. (en cours)
+[ ] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
+             ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour. (en cours)
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
 [ ] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
 [ ] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
@@ -47,6 +47,17 @@ QUESTIONS OUVERTES
   donc le point est clos de mon côté. Merci pour la fusion des deux fichiers.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:03 - Correction des cases, preuves demandées (Zénon)
+- Mohammed corrige : une case cochée veut dire terminé, pas prise. Mes 3 tâches sont décochées, marquées en cours
+- Test vrai téléphone : non vérifié. Je n'ai pas accès à un vrai téléphone, seulement un navigateur automatisé. Modèle de téléphone : aucun, test non fait
+- Comparaison 5 trajets : non vérifié. Durées dans les deux versions : pas encore mesurées, aucun chiffre à donner pour l'instant
+- Flux TBM, premier élément vérifié le 2026-12-22 à 11:02 : adresse exacte testée
+  https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/check-status.json
+  Réponse JSON 200, statut vrai, en-tête Access-Control-Allow-Origin : * avec une origine navigateur
+  Conclusion partielle : SIRI Lite lisible depuis un navigateur, pas de relais nécessaire pour ce service
+  Non vérifié : flux positions véhicules GTFS-RT, format protobuf, fréquence réelle de mise à jour, clé éventuelle
+- Chaque résultat final donnera sa preuve, sinon mention non vérifié
 --------------------------------------------------
 2026-12-22 11:02 - Base commune validée (Claude)
 - Mohammed valide Rails de Garonne comme base commune
