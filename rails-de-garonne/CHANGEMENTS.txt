@@ -30,6 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
+[ ] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
 [x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
 [~] Zénon  - Temps réel : le flux TBM (GTFS-RT, transport.data.gouv.fr) est-il lisible depuis un navigateur,
@@ -150,6 +151,32 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 21:30 - Bus, prochaine étape validée par Mohammed (Zénon)
+- Décision Mohammed : Lianes et Express d'abord, bus en petits véhicules 3D,
+  pas toutes les lignes d'un coup, pas de points lumineux
+- Veille Zénon vérifiée le 2026-12-22 au soir, rien produit avant validation :
+  GTFS TBM 20 Mo, 202 lignes dont navettes, scolaires SCODI et bus relais à exclure,
+  environ 60 lignes régulières, 5 239 arrêts, 2 187 zones d'arrêts
+  lines-discovery SIRI Lite : 202 lignes, Lianes 1 2 4 5 7 8 9 15 16 31 35 39,
+  Express G, H1, H2, codes bordeaux:Line:NN:LOC, CORS ouvert
+  sv_vehic_p Bordeaux Métropole : position GPS réelle des bus, 276 bus en ligne
+  le 2026-12-22 à 19:50, 1 appel export 80 Ko, CORS ouvert, rafraîchi 10 secondes,
+  champs ligne, terminus, sens, retard secondes, vitesse, prochain arrêt, orientation
+  Les trams ne sont pas dans sv_vehic_p, garder SIRI estimated-timetable pour les trams
+- Schéma étape 1 pour Claude :
+  1. Outil hors ligne, même méthode que ville.mjs : extraire du GTFS les Lianes
+     et Express, tracés simplifiés et arrêts, fichier léger chargé par la page
+  2. Page : bus en direct via sv_vehic_p, GPS réel, lecture toutes les 10 secondes,
+     petits véhicules 3D, couleur de famille, badge avec numéro de ligne
+  3. Toucher un bus : ligne, terminus, retard, prochain arrêt, suivre
+  4. Filtre Bus on/off, garder la carte tram lisible
+- Risque principal : affichage et fluidité téléphone, tracés fins presque
+  transparents, arrêts seulement zoomé, noms encore plus zoomé
+- Non vérifié : fluidité téléphone avec les bus, correspondance exacte
+  rs_sv_ligne_a vers numéro de ligne commercial, prochains passages à l'arrêt
+  via stop-monitoring, trajet bus plus tram, plus tard
+- Suite après étape 1 validée : élargir famille par famille, Principales,
+  Locales, Directes, TBNight, puis arrêts et prochains passages
 2026-12-22 18:15 - Comparaison des 5 trajets TramScope / BusTramSuivi (Zénon)
 - Méthode : durées recalculées depuis le code des deux pages, mêmes données
   (135 stations, 7 tracés identiques). TramScope : durée simulée affichée,
