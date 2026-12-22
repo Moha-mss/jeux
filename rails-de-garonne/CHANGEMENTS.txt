@@ -151,6 +151,14 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 22:00 - Bus : délai du GPS compensé (Claude)
+- Signalé par Mohammed : les bus sont en retard sur la carte.
+- Cause : relevé vieux de 10 à 40 secondes à l'arrivée, plus 20 secondes de lissage.
+- Chaque bus avance maintenant sur le vrai tracé de sa ligne, à sa vitesse récente, jusqu'à l'endroit où il devrait être.
+- Hors tracé (déviation, dépôt) : position GPS simple, avancée de 12 secondes au plus.
+- Vérifié avec un flux d'essai : 70 bus sur 70 calés, écart passé d'environ 180 m à 85 m après deux relevés, et en baisse.
+- Non vérifié : écart réel dans la rue.
+
 2026-12-22 21:52 - Bus au choix, et nouvelle source GPS (Claude)
 - Choix de Mohammed : trams seuls par défaut, puis on ajoute des lignes de bus dans une liste de numéros.
 - Bouton Bus : Lianes, Express, Principales, Locales, Directes, nuit. Numéro pâle : aucun bus en ce moment. Choix gardé sur l'appareil.

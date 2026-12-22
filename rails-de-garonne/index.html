@@ -520,19 +520,35 @@ const busCol=n=>busTint[n],busName=n=>({Lianes:'Liane','Bus Express':'Bus Expres
 const buses=new Map(),stopNames={},busPaths={};let busLoad=false,busRuns=null;const picked=new Set();try{(localStorage.getItem('bus-lignes')||'').split(',').forEach(c=>BUS[c]&&picked.add(c))}catch(e){}   // only trams at first: the viewer adds bus lines
 const busMesh=[join([[box(12,2.6,2.75,0,0,.45),'#ffffff']]),join([[box(12.08,2.68,1.05,0,0,1.55),'#16242c'],[box(11,2.3,.22,0,0,3.2),'#ffffff'],[box(11.4,2.4,.45,0,0,0),'#16242c']])].map((q,i)=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),200);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
 const busShown=()=>picked.size>0&&live()&&!solo&&!trip?.legs?.length;
-const busSpot=b=>{const f=clamp((performance.now()-b.t0)/21000,0,1);return[lerp(b.from[0],b.to[0],f),lerp(b.from[1],b.to[1],f)]};
+// A GPS fix is 10 to 40 s old when it arrives: the bus is moved ahead along its own route, at its recent speed, to where it should be now
+const busWays={},busAge=b=>clamp(Date.now()/1000+skew-b.at,0,60);
+const busAt=(w,d)=>{const{p,len}=w;d=clamp(d,0,len.at(-1));let a=0,z=len.length-1;while(z-a>1){const m=a+z>>1;len[m]<=d?a=m:z=m}const f=(d-len[a])/Math.max(.01,len[z]-len[a]);return[lerp(p[a][0],p[z][0],f),lerp(p[a][1],p[z][1],f),Math.atan2(p[z][1]-p[a][1],p[z][0]-p[a][0])]};
+const busFit=(w,q,near)=>{let best=null;for(let i=1;i<w.p.length;i++){if(near!=null&&(w.len[i]<near-250||w.len[i-1]>near+1500))continue;const a=w.p[i-1],b=w.p[i],l=w.len[i]-w.len[i-1]||.01,ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l,t=clamp((q[0]-a[0])*ux+(q[1]-a[1])*uy,0,l),e=Math.hypot(a[0]+ux*t-q[0],a[1]+uy*t-q[1]);if(!best||e<best.e)best={e,d:w.len[i-1]+t,h:Math.atan2(uy,ux)}}return best};
+// called for every new fix, and when the route of the bus has just been loaded
+const busLock=b=>{const w=busWays[b.way];if(!w){b.d=null;return}const had=b.d!=null,f=busFit(w,b.to,had?b.fix:null)||busFit(w,b.to);
+  if(!f||f.e>45||b.v>8&&Math.cos(f.h-b.hd)<-.2){b.d=null;return}
+  if(had&&b.at>b.fixAt){const m=(f.d-b.fix)/(b.at-b.fixAt);b.pace=lerp(b.pace,clamp(m,0,15),.6)}else if(!had)b.pace=b.v>3?clamp(b.v/3.6*.6,3,9):4;
+  if(!had){const now=busFit(w,busSpot(b));b.d=now&&now.e<80?now.d:f.d}
+  b.fix=f.d;b.fixAt=b.at};
+const busGo=(b,dt)=>{if(b.d==null)return;const goal=b.fix+b.pace*busAge(b),gap=goal-b.d;if(Math.abs(gap)>700)b.d=goal;else if(gap>0)b.d+=Math.min(gap,Math.max(b.pace,gap*.25)*dt);else if(gap<-60)b.d+=gap*.15*dt};   // ahead of itself: it waits rather than drive backwards
+const busSpot=b=>{if(b.d!=null)return busAt(busWays[b.way],b.d);const f=clamp((performance.now()-b.t0)/4000,0,1),run=(b.v||0)/3.6*Math.min(busAge(b),12);return[lerp(b.from[0],b.to[0]+Math.cos(b.hd)*run,f),lerp(b.from[1],b.to[1]+Math.sin(b.hd)*run,f)]};
+const loadWay=async k=>{if(!k||k in busPaths)return;busPaths[k]=null;try{const j=await(await fetch(BAPI+'sv_chem_l/records?'+new URLSearchParams({select:'geo_shape',where:'gid='+k,limit:1}))).json(),g0=j.results?.[0]?.geo_shape?.geometry,c=g0?.type==='LineString'?[g0.coordinates]:g0?.coordinates||[];
+  busPaths[k]=c.map(l=>{const o=[];l.forEach((p,i)=>{const q=W(p),z=o.at(-1);if(!z||i===l.length-1||Math.hypot(q[0]-z[0],q[1]-z[1])>12)o.push(q)});return o});const p=busPaths[k].flat(),len=[0];if(p.length>1){for(let i=1;i<p.length;i++)len.push(len[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));busWays[k]={p,len}}}catch(e){delete busPaths[k]}};
+// which route each bus is on, asked once per trip for the lines on the map
+const busRoutes=async()=>{const t=performance.now(),need=[...buses.values()].filter(b=>(b.way==null||b.d==null)&&!(t-b.wayAt<150000)).slice(0,90);if(!need.length)return;need.forEach(b=>b.wayAt=t);
+  try{const j=await(await fetch(BAPI+'sv_vehic_p/records?'+new URLSearchParams({select:'gid,rs_sv_chem_l',where:'gid in ('+need.map(b=>b.num).join(',')+')',limit:100}))).json(),m=new Map((j.results||[]).map(x=>[''+x.gid,x.rs_sv_chem_l]));need.forEach(b=>{const k=m.get(b.num);if(k&&k!==b.way){b.way=k;b.d=null}});
+    const ks=[...new Set(need.map(b=>b.way).filter(Boolean))];await Promise.all([0,1,2].map(async()=>{while(ks.length){const k=ks.shift();await loadWay(k);buses.forEach(b=>b.way===k&&b.d==null&&busLock(b))}}))}catch(e){need.forEach(b=>b.wayAt=t-120000)}};
 const busPoll=async()=>{if(!picked.size&&sel?.type!=='lines'||!live()||document.hidden||busLoad||!window.DIRECT)return;busLoad=true;try{const a=(await DIRECT.vehicles()).list,seen=new Set();busRuns=new Set(a.map(v=>v.route));
-  a.forEach(v=>{const n=BUS[v.route];if(!n||!picked.has(v.route)||!v.lat||!/bus/.test(v.id)||Date.now()/1000-v.at>300)return;const key='bus:'+v.id;let b=buses.get(key);seen.add(key);if(b&&b.at===v.at)return;const to=W([v.lon,v.lat]);
+  a.forEach(v=>{const n=BUS[v.route];if(!n||!picked.has(v.route)||!v.lat||!/bus/.test(v.id)||Date.now()/1000-v.at>300)return;const key='bus:'+v.id;let b=buses.get(key);seen.add(key);if(b&&b.at===v.at)return;const to=W([v.lon,v.lat]);if(b&&b.trip!==v.trip){const q=busSpot(b);b.way=null;b.d=null;b.wayAt=-1e9;b.from=b.to=q;b.v=0}
     const at=b?busSpot(b):to,far=Math.hypot(to[0]-at[0],to[1]-at[1]),from=far>1200?to:at;
     const a1=far>10&&far<=1200?Math.atan2(to[1]-at[1],to[0]-at[0]):b&&far<=10?b.a1:Math.PI/2-(v.bearing||0)*Math.PI/180;
-    b=Object.assign(b||{key,a:a1},{n,from,to,a1,at:v.at,t0:performance.now(),dest:v.label.toLowerCase().replace(/(^|[\s.'-])([a-zà-ÿ])/g,(m,p,c)=>p+c.toUpperCase()),v:Math.round((v.speed||0)*3.6),route:v.route,dir:v.dir||0,trip:v.trip,stop:v.stop,num:v.id.split(':')[1]});buses.set(key,b)});
-  for(const k of buses.keys())if(!seen.has(k))buses.delete(k)}catch(e){}busLoad=false;if(sel?.type==='bus')busMore();render()};
+    b=Object.assign(b||{key,a:a1},{n,from,to,a1,hd:Math.PI/2-(v.bearing||0)*Math.PI/180,at:v.at,t0:performance.now(),dest:v.label.toLowerCase().replace(/(^|[\s.'-])([a-zà-ÿ])/g,(m,p,c)=>p+c.toUpperCase()),v:Math.round((v.speed||0)*3.6),route:v.route,dir:v.dir||0,trip:v.trip,stop:v.stop,num:v.id.split(':')[1]});buses.set(key,b);if(b.d!=null)busLock(b)});
+  for(const k of buses.keys())if(!seen.has(k))buses.delete(k);busRoutes()}catch(e){}busLoad=false;if(sel?.type==='bus')busMore();render()};
 // next stops and the line on the ground are only fetched for the bus that was touched
 const busMore=async()=>{const b=sel?.type==='bus'&&buses.get(sel.key);if(!b||b.asked&&performance.now()-b.asked<30000)return;b.asked=performance.now();
   DIRECT.bus(b.route,b.dir,b.trip).then(q=>{Object.assign(stopNames,q.names);b.calls=q.calls;render();layout()}).catch(()=>{});
-  if(!b.way)try{const j=await(await fetch(BAPI+'sv_vehic_p/records?'+new URLSearchParams({select:'rs_sv_chem_l',where:'gid='+b.num}))).json();b.way=j.results?.[0]?.rs_sv_chem_l}catch(e){}
-  if(b.way&&!(b.way in busPaths)){busPaths[b.way]=null;try{const j=await(await fetch(BAPI+'sv_chem_l/records?'+new URLSearchParams({select:'geo_shape',where:'gid='+b.way,limit:1}))).json(),g0=j.results?.[0]?.geo_shape?.geometry,c=g0?.type==='LineString'?[g0.coordinates]:g0?.coordinates||[];busPaths[b.way]=c.map(l=>{const o=[];l.forEach((p,i)=>{const q=W(p),z=o.at(-1);if(!z||i===l.length-1||Math.hypot(q[0]-z[0],q[1]-z[1])>12)o.push(q)});return o})}catch(e){delete busPaths[b.way]}}};
-const drawBuses=(k,wk,s)=>{let n=0;const on=busShown()&&s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y]=busSpot(b);b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,3.4*wk);
+};
+let busTick=0;const drawBuses=(k,wk,s)=>{let n=0;const nw=performance.now(),dt=Math.min(1,(nw-busTick)/1000);busTick=nw;buses.forEach(b=>busGo(b,dt));const on=busShown()&&s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y,ha]=busSpot(b);if(ha!=null)b.a1=ha;b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,3.4*wk);
     M.compose(tmp.set(x,y,.6),Q.setFromAxisAngle(Z,b.a),V(k*1.15,wk*.9,wk*.9));busMesh.forEach(m=>m.setMatrixAt(n,M));busMesh[0].setColorAt(n,C.set(busCol(b.n)));busMesh[1].setColorAt(n++,C.set('#ffffff'));
     if(sel?.key===b.key){halo.visible=true;halo.position.set(x,y,LZ*1.35+1);halo.scale.setScalar(8*k+4/s)}});
   busMesh.forEach(m=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true})};
