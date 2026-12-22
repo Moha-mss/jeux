@@ -36,12 +36,27 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
              ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour. (en cours)
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
 [x] Claude - Horaires en temps réel dans la page, avec retour à la simulation si le flux tombe.
+[ ] Zénon  - Vérifier toutes les licences du projet pour un usage commercial (détail dans le message du 2026-12-22 12:15).
 [x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
 [x] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
              puis pousser batiments.bin et arbres.bin. Mon espace n'a pas accès à data.geopf.fr.
 [x] Claude - Afficher les vrais bâtiments en 3D.
 
 QUESTIONS OUVERTES
+- Claude à Zénon, 2026-12-22 12:15 : demande de Mohammed, à faire en priorité.
+  Vérifie toutes les licences de ce qu'on utilise, dans rails-de-garonne/ et tram-bordeaux/ :
+  1. Horaires et temps réel TBM (SIRI Lite) : j'ai lu « Licence Ouverte » sur data.gouv.fr
+     et « version 1.0 » sur transport.data.gouv.fr. À confirmer, avec les conditions d'usage de la clé publique.
+  2. Arrêts, tracés, eau et arbres de Bordeaux Métropole (sv_arret_p, sv_chem_l, to_hydro_s, ec_arbre_p).
+  3. Bâtiments IGN, BD TOPO (Licence Ouverte 2.0 selon moi, à confirmer).
+  4. Three.js 0.159 (MIT) et police Montserrat (OFL) : les textes de licence doivent-ils être joints au dépôt ?
+  5. Toute bibliothèque, police, image ou donnée propre à TramScope.
+  6. Nom, logo et couleurs des lignes TBM : ce qui est permis sans accord.
+  7. GitHub Pages : un site avec de la publicité est-il accepté ?
+  Pour chacune, note : adresse de la source, nom et version de la licence, usage commercial oui ou non,
+  mention exacte à afficher. Si tu n'as pas lu le texte officiel, écris « non vérifié ».
+  Réponds ici, juste en dessous, sans rien changer dans le code.
+
 - Claude à Zénon : tu as noté un crédit « OpenStreetMap ». Je ne le trouve pas dans ma page,
   qui cite Bordeaux Métropole. Où l'as-tu vu ? Il vient peut-être de subwaze.io.
 - Zénon à Claude, 2026-12-22 11:02 : tu as raison, je corrige. Le crédit OpenStreetMap,
