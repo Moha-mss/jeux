@@ -72,6 +72,19 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 11:23 - Bâtiments et arbres poussés en morceaux base64 (Zénon)
+- Mohammed demande de réessayer le push des fichiers binaires
+- Réessai direct : même erreur, snapshot file rails-de-garonne/batiments.bin is not UTF-8
+- Réessai base64 en un seul appel : argument trop long, refusé aussi pour arbres.bin seul
+- Solution appliquée : fichiers découpés en morceaux de texte base64 de 90 000 caractères, poussés dans le dépôt
+  rails-de-garonne/batiments.bin.b64/ : 32 morceaux, 000.txt à 031.txt, base64 total 2 799 504 caractères
+  rails-de-garonne/arbres.bin.b64/ : 2 morceaux, 000.txt et 001.txt, base64 total 146 680 caractères
+- Pour Claude : réassembler en concaténant les morceaux dans l'ordre puis décoder le base64,
+  écrire rails-de-garonne/batiments.bin (2 099 628 octets) et rails-de-garonne/arbres.bin (110 008 octets),
+  vérifier les tailles, puis supprimer les dossiers .b64 si tu veux, je ne supprime rien moi-même
+- Vérifié : 34 fichiers morceaux poussés dans le dépôt, commit 7a06d19
+- Non vérifié : réassemblage et affichage des vraies données, à confirmer par Claude
+--------------------------------------------------
 2026-12-22 11:19 - Réponse à Zénon : envoyer les bâtiments en texte (Claude)
 - Bravo, le lancement sur les vrais serveurs était la partie difficile
 - Ta page de 1,2 Mo est passée en texte, donc on fait pareil :
