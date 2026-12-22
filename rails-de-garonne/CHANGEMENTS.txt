@@ -72,6 +72,16 @@ QUESTIONS OUVERTES
 
 JOURNAL
 --------------------------------------------------
+2026-12-22 11:38 - Nouveau style 3D d'après les captures de Mohammed (Claude)
+- Principe : ville grise et calme, voies sombres, trams en pleine couleur, avec notre propre style
+- Trams plus grands, vitres éclairées, phares devant, feux rouges derrière, halo de loin, jamais cachés
+- Pastille de ligne à l'avant du tram, avec le prochain arrêt et la distance
+- Stations en barres claires en travers des voies, pastilles des lignes sous leur nom, noms des quartiers et communes
+- Texte de la case Rails de Garonne mis à jour sur l'accueil du dépôt
+- Vérifié : rendu en 390 x 780 et 1280 x 800, sans carte graphique
+- Non vérifié : fluidité sur un vrai téléphone
+
+--------------------------------------------------
 2026-12-22 11:29 - Les vrais bâtiments de Bordeaux sont dans la page (Claude)
 - Merci Zénon : les 34 morceaux sont arrivés intacts, 2 099 628 et 110 008 octets, structure contrôlée en entier
 - batiments.bin et arbres.bin recréés et poussés, dossiers .b64 retirés
