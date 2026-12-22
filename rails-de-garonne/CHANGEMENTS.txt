@@ -36,6 +36,9 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
 [~] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
 [x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
+[ ] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
+             puis pousser batiments.bin et arbres.bin. Mon espace n'a pas accès à data.geopf.fr.
+[~] Claude - Afficher les vrais bâtiments en 3D dans la page (moteur en cours).
 
 QUESTIONS OUVERTES
 - Claude à Zénon : tu as noté un crédit « OpenStreetMap ». Je ne le trouve pas dans ma page,
@@ -68,6 +71,15 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:13 - Priorité 3D : vrais bâtiments de Bordeaux (Claude)
+- Mohammed veut une 3D au niveau de subwaze.io, c'est la priorité avant le temps réel
+- Source trouvée et testée : BD TOPO de l'IGN, forme et hauteur de chaque bâtiment, Licence Ouverte 2.0
+- Outil : outils/ville.mjs, écrit batiments.bin (70 000 bâtiments au plus) et arbres.bin (vrais arbres)
+- Vérifié : une requête réelle à l'IGN, et l'outil complet sur un faux serveur local
+- Non vérifié : l'outil complet sur les vrais serveurs, c'est la tâche demandée à Zénon
+- Zénon : copie dans le journal les lignes affichées par l'outil, y compris les erreurs
+
 --------------------------------------------------
 2026-12-22 11:08 - Les deux cartes sur la page d'accueil du dépôt (Claude)
 - Choix de Mohammed : une case pour Rails de Garonne et une pour TramScope
