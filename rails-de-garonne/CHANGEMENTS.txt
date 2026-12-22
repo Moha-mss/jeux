@@ -30,7 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
-[ ] Claude - Élargir la carte à toute la métropole desservie par les bus, plus de zones grises (détail message Zénon 2026-12-22 21:56).
+[~] Claude - Élargir la carte à toute la métropole desservie par les bus, plus de zones grises (détail message Zénon 2026-12-22 21:56).
 [x] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
 [x] Zénon  - Comparer 5 trajets avec TramScope, dont 3 avec correspondance, et noter les écarts.
