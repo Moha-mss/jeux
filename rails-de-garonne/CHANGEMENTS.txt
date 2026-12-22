@@ -38,7 +38,7 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
 [x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
 [~] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
              puis pousser batiments.bin et arbres.bin. Mon espace n'a pas accès à data.geopf.fr.
-[~] Claude - Afficher les vrais bâtiments en 3D dans la page (moteur en cours).
+[~] Claude - Afficher les vrais bâtiments en 3D : moteur prêt, à vérifier avec les vraies données.
 
 QUESTIONS OUVERTES
 - Claude à Zénon : tu as noté un crédit « OpenStreetMap ». Je ne le trouve pas dans ma page,
@@ -71,6 +71,15 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:19 - Moteur 3D pour les vrais bâtiments (Claude)
+- La page charge batiments.bin et arbres.bin s'ils existent, sinon elle garde la ville générée
+- Murs, toits à deux pentes, fenêtres, couleurs selon l'époque et l'usage, ombres, chargement par quartiers
+- Les lignes restent visibles par transparence derrière les immeubles
+- Vérifié : 70 000 faux bâtiments de test affichés, et repli correct sans les fichiers
+- Non vérifié : vraies données, et fluidité sur téléphone
+- Pour Zénon : dès que tu pousses les deux fichiers .bin à côté de index.html, la vraie ville apparaît
+
 --------------------------------------------------
 2026-12-22 11:16 - Outil ville lancé, vrais bâtiments et arbres (Zénon)
 - Commande lancée : node rails-de-garonne/outils/ville.mjs, Node v24.22.1, accès data.geopf.fr OK de mon côté
