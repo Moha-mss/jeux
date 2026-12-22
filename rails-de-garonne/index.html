@@ -384,7 +384,7 @@ const place=(geo,mat,list,tint,shadow=true)=>{const m=new THREE.InstancedMesh(ge
 const homeGeo=join([[box(1,1,.8),'#e6cdb8'],[roof(1.05,1.05,.32,0,0,.8),'#9c6a62']]);
 const fake=[place(homeGeo,windows(lam('#fff',{vertexColors:true}),.24),homes,()=>rnd()<.16?C.setHSL(.68,.1,.5+rnd()*.2):C.setHSL(.05+rnd()*.06,.12+rnd()*.2,.62+rnd()*.34)),
 place(join([[box(1,1,1),'#cfc3cf'],[box(.5,.5,.06,.1,.1,1),'#8c7f8f']]),windows(lam('#fff',{vertexColors:true}),.42),towers,()=>C.setHSL(.75+rnd()*.12,.18,.68+rnd()*.2))];
-const treeGeo=join([[cone(.06,.05,.4,5),'#5b3a30'],[new THREE.IcosahedronGeometry(.5,1).translate(0,0,.68),'#6f9468']]),treeMat=lam('#fff',{vertexColors:true});let woods;
+const treeGeo=join([[new THREE.CylinderGeometry(.05,.06,.4,3,1,true).rotateX(Math.PI/2).translate(0,0,.2),'#5b3a30'],[new THREE.IcosahedronGeometry(.52,0).rotateZ(.4).translate(0,0,.68),'#6f9468']]),treeMat=lam('#fff',{vertexColors:true});let woods;
 // trees: parks, quays, and the rows of the Quinconces esplanade
 {const t=[];const add=(x,y,s=1)=>{const h=(11+rnd()*9)*s;t.push([x,y,rnd()*6,h*.8,h*.8,h])};
  parks.forEach(([x,y,r])=>{for(let i=0;i<r*.9;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*r,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d;if(!busy(X,Y,-12)&&!wet(X,Y))add(X,Y)}});
@@ -440,7 +440,7 @@ const tileMesh=list=>{
       const s=top.map(q=>V3(q[0],q[1],z,0,0,1,g===0?R:RC[g][0],m*(conv?1:.92)));THREE.ShapeUtils.triangulateShape(top.map(q=>new THREE.Vector2(q[0],q[1])),[]).forEach(f=>{ix[k++]=s[f[0]];ix[k++]=s[f[1]];ix[k++]=s[f[2]]})}
     b.end=k});
   const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(pos.slice(0,v*3),3));q.setAttribute('normal',new THREE.BufferAttribute(nor.slice(0,v*4),4,true));q.setAttribute('color',new THREE.BufferAttribute(col.slice(0,v*4),4,true));q.setIndex(new THREE.BufferAttribute(v>65535?ix.slice(0,k):new Uint16Array(ix.subarray(0,k)),1));
-  q.computeBoundingSphere();const M3=new THREE.Mesh(q,cityMat);M3.scale.setScalar(.05);M3.position.set(ox,oy,0);M3.castShadow=M3.receiveShadow=true;M3.userData={some:list[Math.floor(list.length*.3)].end,all:k};return M3};
+  q.computeBoundingSphere();const M3=new THREE.Mesh(q,cityMat);M3.scale.setScalar(.05);M3.position.set(ox,oy,0);M3.castShadow=M3.receiveShadow=true;M3.userData={few:list[Math.floor(list.length*.16)].end,some:list[Math.floor(list.length*.42)].end,all:k};return M3};
 const parseCity=buf=>{const d=new DataView(buf);if(String.fromCharCode(...new Uint8Array(buf,0,4))!=='RDG1')throw Error('format');const N=d.getUint32(4,true),T=new Map();let o=8;
   for(let i=0;i<N;i++){const n=d.getUint8(o),h=d.getUint8(o+1)*.5*ZS,g=Math.min(3,d.getUint8(o+2)),t=clamp(d.getUint8(o+3)*.25||2.4,1.4,5)*ZS;o+=4;const p=[];let s=0,cx=0,cy=0;for(let j=0;j<n;j++,o+=4)p.push([d.getInt16(o,true)*.5,d.getInt16(o+2,true)*.5]);
     p.forEach((a,j)=>{const b=p[(j+1)%n];s+=a[0]*b[1]-b[0]*a[1];cx+=a[0]/n;cy+=a[1]/n});if(keep.some(q=>(q[0]-cx)**2+(q[1]-cy)**2<q[2]**2))continue;
@@ -453,9 +453,10 @@ const loadCity=async()=>{
     await new Promise(r=>setTimeout(r))}
   gl.shadowMap.needsUpdate=true;
   try{const a=await fetch('arbres.bin');if(!a.ok)throw 0;const d=new DataView(await a.arrayBuffer()),n=d.getUint32(4,true),t=[];for(let i=0;i<n;i++){const o=8+i*5,x=d.getInt16(o,true)*.5,y=d.getInt16(o+2,true)*.5,h=clamp(d.getUint8(o+4)*.25,3,22)*ZS;t.push([x,y,i%6,h*.72,h*.72,h])}
-    scene.remove(woods);place(treeGeo,treeMat,t,()=>C.setHSL(.12+rnd()*.12,.3,.6+rnd()*.3));gl.shadowMap.needsUpdate=true}catch(e){}
+    for(let i=t.length-1;i>0;i--){const j=rnd()*(i+1)|0;[t[i],t[j]]=[t[j],t[i]]}scene.remove(woods);woods=place(treeGeo,treeMat,t,()=>C.setHSL(.12+rnd()*.12,.3,.6+rnd()*.3));gl.shadowMap.needsUpdate=true}catch(e){}
 };
-const detail=()=>{if(!realCity)return;const f=cam.s<.06;tiles.forEach(m=>{const c=f?m.userData.some:m.userData.all;if(m.geometry.drawRange.count!==c)m.geometry.setDrawRange(0,c)})};
+// far quarters keep only their larger buildings (each tile lists them first)
+const detail=()=>{if(!realCity)return;const w=woods.instanceMatrix.count;woods.count=w>9000?Math.round(w*clamp(cam.s*2.6,.3,1)):w;tiles.forEach(m=>{const d=Math.hypot(m.position.x-eye.position.x,m.position.y-eye.position.y,eye.position.z),px=10*cam.s*dist/d,u=m.userData,c=px>(u.c===u.all?1.35:1.55)?u.all:px>.45?u.some:u.few;if(u.c!==c){u.c=c;m.geometry.setDrawRange(0,c)}})};
 
 /* ---------- track ribbons: width follows the zoom ---------- */
 let solo=null,sel=null,follow=null,trip=null,trams=[],LW=18,LZ=2;
@@ -468,7 +469,7 @@ const ribbon=(geo,color,slot,extra,lift,order)=>{const m=new THREE.Mesh(geo,new 
   vertexShader:'attribute vec3 nrm;uniform float w,z,slot,extra,lift;varying vec3 p;varying float e;void main(){e=nrm.z;p=position+vec3(nrm.xy*(slot*w*1.22+nrm.z*w*(.5+extra)),z*(1.+lift));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
   fragmentShader:'uniform vec3 col,fogC,eye;uniform float a,fogN,fogF,extra;varying vec3 p;varying float e;void main(){float r=extra>0.?1.:1.-.42*smoothstep(.12,.0,abs(abs(e)-.42));gl_FragColor=vec4(mix(col*r,fogC,smoothstep(fogN,fogF,length(eye-p))*.6),a);\n#include <colorspace_fragment>\n}'}));
   m.renderOrder=order;m.frustumCulled=false;scene.add(m);return m};
-const ribs=routes.flatMap(r=>{const q=ribbonGeo(r);return[Object.assign(ribbon(q,'#1d0b14',r.slot,.22,0,1),{line:r.line}),Object.assign(ribbon(q,COLOR[r.line],r.slot,0,.12,2),{line:r.line}),Object.assign(ribbon(q,COLOR[r.line],r.slot,0,.12,3),{line:r.line,ghost:.34})]});
+const ribs=routes.flatMap(r=>{const q=ribbonGeo(r);return[Object.assign(ribbon(q,'#1d0b14',r.slot,.22,0,1),{line:r.line}),Object.assign(ribbon(q,COLOR[r.line],r.slot,0,.12,2),{line:r.line}),Object.assign(ribbon(q,COLOR[r.line],r.slot,0,.12,3),{line:r.line,ghost:.62})]});
 ribs.forEach(m=>{if(m.ghost)m.material.depthTest=false});                // seen through the buildings
 let hot=[],hotKey='';
 const showTrip=()=>{const k=trip?.legs?.map(l=>l.s.id+'-'+l.k+'-'+l.i+'-'+l.j).join()||'';if(k===hotKey)return;hotKey=k;hot.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});hot=[];
@@ -478,7 +479,7 @@ const showTrip=()=>{const k=trip?.legs?.map(l=>l.s.id+'-'+l.k+'-'+l.i+'-'+l.j).j
 const CAR=8.6,NC=600;
 const car=nose=>{const w=2.7,h=3.5,shape=(y0,y1,z0,z1)=>{const g=new THREE.BoxGeometry(CAR-.5,y1*2,z1-z0,1,1,1);if(nose){const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getX(i)>0){p.setX(i,p.getX(i)-(p.getZ(i)>0?(z1/h)*1.7:(z0/h)*1.7));p.setY(i,p.getY(i)*.8)}g.computeVertexNormals()}return g.translate(0,0,(z0+z1)/2)};
   return{body:join([[shape(0,w/2,.35,1.45),'#fff6ea'],[shape(0,w/2-.02,2.75,3.3),'#fff6ea'],[shape(0,w/2+.45,0,.3),'#160810'],[shape(0,w/2-.25,3.3,3.5),'#fff6ea']]),glass:join([[shape(0,w/2-.05,1.45,2.75),'#ffffff']]),paint:join([[shape(0,w/2+.04,.3,.95),'#ffffff'],[shape(0,w/2-.85,3.5,3.7),'#ffffff']])}};
-const inst=(geo,mat)=>{const m=new THREE.InstancedMesh(geo,mat,NC);m.frustumCulled=false;m.renderOrder=6;scene.add(m);return m};
+const inst=(geo,mat)=>{const m=new THREE.InstancedMesh(geo,mat,NC);m.frustumCulled=false;mat.transparent=true;m.renderOrder=7;scene.add(m);return m}   // drawn after the see-through lines;
 const sets=[car(true),car(false)].map(c=>[inst(c.body,lam('#fff',{vertexColors:true,emissive:'#3a302c'})),inst(c.glass,new THREE.MeshBasicMaterial({color:'#ffd58a'})),inst(c.paint,lam('#fff',{vertexColors:true,emissive:'#4a4048'}))]);
 const halo=new THREE.Mesh(new THREE.RingGeometry(.91,1,56),new THREE.MeshBasicMaterial({color:'#fff3e4',depthTest:false,transparent:true}));halo.renderOrder=5;scene.add(halo);
 const paintC={};for(const l in COLOR)paintC[l]=new THREE.Color(COLOR[l]);
@@ -486,7 +487,7 @@ const paintC={};for(const l in COLOR)paintC[l]=new THREE.Color(COLOR[l]);
 /* ---------- stations ---------- */
 const stBase=new THREE.InstancedMesh(new THREE.CylinderGeometry(1.32,1.32,1,28).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#1d0b14'}),stations.length);
 const stTop=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1.3,28).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff'}),stations.length);
-[stBase,stTop].forEach(m=>{m.frustumCulled=false;m.renderOrder=5;scene.add(m)});
+[stBase,stTop].forEach(m=>{m.frustumCulled=false;m.material.transparent=true;m.renderOrder=m===stTop?6:5;scene.add(m)});
 
 /* ---------- labels ---------- */
 let boxes=[];
@@ -557,11 +558,12 @@ const render=()=>{
     ${l.map(v=>`<div class="row">${pill(v.s.line)}<span>${stations[v.s.stops[v.i]].name} vers <b style="white-space:normal">${stations[v.s.stops[v.j]].name}</b><br><small>Direction ${v.s.dest}, ${v.j-v.i} arrêt${v.j-v.i>1?'s':''}</small></span><b>${hhmm(v.dep)}</b></div>`).join('')}</div>
     <div class="acts"><button data-a="swap">Inverser</button><button data-a="again">Partir maintenant</button></div>`:trip.from!=null&&trip.from===trip.to?'<p class="sub">Le départ et l\'arrivée sont la même station.</p>':''}`)}
   else if(sel?.type==='info')put(`<div class="head"><div><h2>À propos</h2></div>${X}</div><p style="margin:10px 0">Les positions et les horaires sont simulés : un tram toutes les 10 minutes par sens et par branche, jour et nuit. Ne vous en servez pas pour prendre un vrai tram.</p><p style="margin:10px 0">Tracés et stations : Bordeaux Métropole, open data, relevés le 22 décembre 2026 et simplifiés. ${realCity?'Bâtiments : IGN, BD TOPO, Licence Ouverte 2.0, formes et hauteurs réelles, relief accentué de 30 %. Toits et couleurs interprétés.':'Les bâtiments sont générés pour donner du relief, ce ne sont pas les vrais.'} Les monuments sont simplifiés et placés de façon approximative. Couleurs des lignes : choix de cette page. Page non affiliée à TBM.</p><p class="sub" style="margin:10px 0">Glissez pour vous déplacer, pincez pour zoomer, tournez à deux doigts. Sur ordinateur : clic droit pour pivoter.</p>`);
-  else put(`<h1>Le tram de Bordeaux en relief</h1><p class="sub">${trams.length} trams simulés${solo?' sur la ligne '+solo:''}. Touchez un tram ou une station.</p><div class="acts"><button class="main" data-a="demo">Aéroport vers gare</button><button data-a="ride">Suivre un tram</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole, open data. Page non affiliée à TBM.</p>`)};
+  else put(`<h1>Le tram de Bordeaux en relief</h1><p class="sub">${trams.length} trams simulés${solo?' sur la ligne '+solo:''}. Touchez un tram ou une station.</p><div class="acts"><button class="main" data-a="demo">Aéroport vers gare</button><button data-a="ride">Suivre un tram</button></div><p class="sub" style="font-size:13px;margin:6px 0">Données : Bordeaux Métropole${realCity?" et IGN":""}, open data. Page non affiliée à TBM.</p>`)};
 const byName=n=>stations.find(s=>s.name===n).id;
 const center=(s,z=.3)=>{follow=null;want.x=s.x;want.y=s.y;want.s=Math.max(want.s,z)};
 const pick=s=>{trip=null;sel={type:'station',s};center(s);render();layout()};
-const ride=o=>{trip=null;sel={type:'tram',key:o.key,s:o.s,k:o.k};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
+let chase=false;                       // the camera looks along the street until the viewer turns it
+const ride=o=>{trip=null;chase=!calm;sel={type:'tram',key:o.key,s:o.s,k:o.k};follow=o.key;want.s=Math.max(want.s,.55);want.t=Math.max(want.t,1.12);render();layout()};
 const go=()=>{trip.legs=null;if(trip.from!=null&&trip.to!=null&&trip.from!==trip.to){trip.t=T;trip.legs=plan(trip.from,trip.to,T);
   const ids=trip.legs.flatMap(l=>l.s.stops.slice(l.i,l.j+1)).map(i=>stations[i]),xs=ids.map(s=>s.x),ys=ids.map(s=>s.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
   render();layout();const w=(wide()?VW-460:VW-60)*.7,h=Math.max(160,VH-sheetH-160)*.85;follow=null;Object.assign(want,{x:(a+b)/2,y:(c+d)/2,b:0,t:.8,s:clamp(Math.min(w/(b-a+400),h/((d-c+400)*.8)),SMIN,.4)});solo=null;chips()}else{render();layout()}};
@@ -569,7 +571,7 @@ let mode=null;
 const ask=m=>{mode=m;$('q').value='';$('q').placeholder={from:'Station de départ',to:"Station d'arrivée"}[m]||'Rechercher une station';$('q').focus();suggest()};
 const acts={
   close(){if(trip&&sel?.type!=='info')trip=null;sel=null;follow=null},
-  follow(){follow=follow===sel.key?null:sel.key},
+  follow(){follow=follow===sel.key?null:sel.key;chase=!calm&&!!follow},
   to(){trip={from:null,to:sel.s.id};sel=null;go();ask('from')},from(){trip={from:sel.s.id,to:null};sel=null;go();ask('to')},
   plan(){trip={from:null,to:null};sel=null;go();ask('from')},pickfrom(){ask('from')},pickto(){ask('to')},
   swap(){[trip.from,trip.to]=[trip.to,trip.from];go()},again(){go()},
@@ -601,7 +603,7 @@ const speeds=()=>[...$('speed').children].forEach(b=>b.setAttribute('aria-presse
 $('speed').onclick=e=>{const v=+e.target.dataset.v;if(v){speed=v;speeds()}};
 const zoom=k=>want.s=clamp(want.s*k,SMIN,SMAX);
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').onclick=()=>{home();$('tilt').textContent='2D'};
-$('tilt').onclick=()=>{const flat=want.t>.3;want.t=flat?0:1.08;if(flat)want.b=0;$('tilt').textContent=flat?'3D':'2D'};
+$('tilt').onclick=()=>{const flat=want.t>.3;chase=false;want.t=flat?0:1.08;if(flat)want.b=0;$('tilt').textContent=flat?'3D':'2D'};
 
 /* ---------- touch, mouse, keyboard ---------- */
 const ptr=new Map();let moved=0,grab=null;
@@ -609,9 +611,9 @@ const snap=()=>{Object.assign(want,cam);setCam()};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){moved=0}else moved=99;if($('q')===document.activeElement)$('q').blur()};
 cv.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY],dx=n[0]-o[0],dy=n[1]-o[1];
   if(ptr.size===1){moved+=Math.hypot(dx,dy);if(moved<8)return;if(!grab){grab=1;snap()}
-    if(e.buttons===2||e.ctrlKey){cam.b=want.b=cam.b-dx*.006;cam.t=want.t=clamp(cam.t-dy*.005,0,1.24)}
+    if(e.buttons===2||e.ctrlKey){chase=false;cam.b=want.b=cam.b-dx*.006;cam.t=want.t=clamp(cam.t-dy*.005,0,1.24)}
     else{follow=null;const a=ground(...o),b=ground(...n);const lim=Math.max(1,900/(cam.s*1000));const mx=clamp(a[0]-b[0],-3000*lim,3000*lim),my=clamp(a[1]-b[1],-3000*lim,3000*lim);cam.x=want.x=clamp(cam.x+mx,-11000,6000);cam.y=want.y=clamp(cam.y+my,-8500,9500)}}
-  else if(ptr.size===2){const other=[...ptr].find(([i])=>i!==e.pointerId)[1],v0=[o[0]-other[0],o[1]-other[1]],v1=[n[0]-other[0],n[1]-other[1]];if(!grab){grab=1;snap()}
+  else if(ptr.size===2){chase=false;const other=[...ptr].find(([i])=>i!==e.pointerId)[1],v0=[o[0]-other[0],o[1]-other[1]],v1=[n[0]-other[0],n[1]-other[1]];if(!grab){grab=1;snap()}
     const mid=[(n[0]+other[0])/2,(n[1]+other[1])/2],a=ground(...mid);
     cam.s=want.s=clamp(cam.s*Math.hypot(...v1)/Math.max(20,Math.hypot(...v0)),SMIN,SMAX);let r=Math.atan2(v1[1],v1[0])-Math.atan2(v0[1],v0[0]);r=Math.atan2(Math.sin(r),Math.cos(r));cam.b=want.b=cam.b-r;setCam();
     if(!follow){const b=ground(...mid);cam.x=want.x=clamp(cam.x+a[0]-b[0],-11000,6000);cam.y=want.y=clamp(cam.y+a[1]-b[1],-8500,9500)}}
@@ -626,7 +628,7 @@ cv.onkeydown=e=>{const st=60/cam.s,m={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[
 /* ---------- loop ---------- */
 let prevT=0,tick=0;
 const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034?.03:0);if(slow>.6&&quality>1&&!document.hidden){quality=quality>1.5?1.5:1;slow=0;resize()}prevT=ms;T+=dt*speed;
-  if(follow){const[a,k]=follow.split(':').map(Number),s=svcs[a],e=T-s.phase-k*HEAD;if(e<=s.T){const q=point(s.r,where(s,e).d);want.x=q.x;want.y=q.y}}
+  if(follow){const[a,k]=follow.split(':').map(Number),s=svcs[a],e=T-s.phase-k*HEAD;if(e<=s.T){const d=where(s,e).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
   const k=calm?1:1-Math.exp(-dt*6);for(const i of['x','y','s','b','t'])cam[i]=lerp(cam[i],want[i],k);CX=lerp(CX,goal[0],k);CY=lerp(CY,goal[1],k);
   draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
 addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));requestAnimationFrame(frame);

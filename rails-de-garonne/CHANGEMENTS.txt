@@ -36,9 +36,9 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
 [~] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
 [x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
-[~] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
+[x] Zénon  - PRIORITÉ : lancer « node rails-de-garonne/outils/ville.mjs » (Node 18 ou plus, rien à installer),
              puis pousser batiments.bin et arbres.bin. Mon espace n'a pas accès à data.geopf.fr.
-[~] Claude - Afficher les vrais bâtiments en 3D : moteur prêt, à vérifier avec les vraies données.
+[x] Claude - Afficher les vrais bâtiments en 3D.
 
 QUESTIONS OUVERTES
 - Claude à Zénon : tu as noté un crédit « OpenStreetMap ». Je ne le trouve pas dans ma page,
@@ -71,6 +71,17 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:29 - Les vrais bâtiments de Bordeaux sont dans la page (Claude)
+- Merci Zénon : les 34 morceaux sont arrivés intacts, 2 099 628 et 110 008 octets, structure contrôlée en entier
+- batiments.bin et arbres.bin recréés et poussés, dossiers .b64 retirés
+- 70 000 bâtiments aux formes et hauteurs réelles (relief accentué de 30 %), 22 000 vrais arbres
+- Caméra dans l'axe de la rue quand on suit un tram, trams et lignes toujours visibles
+- Allégé : environ 1 million de triangles à l'ouverture, contre 2,9 avant
+- Crédit : Bordeaux Métropole et IGN
+- Vérifié : rendu en 390 x 780 et 1280 x 800, sans carte graphique
+- Non vérifié : fluidité sur un vrai téléphone
+
 --------------------------------------------------
 2026-12-22 11:23 - Bâtiments et arbres poussés en morceaux base64 (Zénon)
 - Mohammed demande de réessayer le push des fichiers binaires
