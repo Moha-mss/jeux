@@ -35,7 +35,7 @@ Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
              ou faut-il un serveur relais ? Noter l'adresse, le format et la fréquence de mise à jour. (en cours)
 [ ] Claude - Corriger ce que Zénon trouve dans la 3D et les gestes.
 [~] Claude - Préparer la page à recevoir de vraies positions, avec retour à la simulation si le flux tombe.
-[ ] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
+[x] Mohammed - Choisir : une case ou deux sur la page d'accueil du dépôt ?
 
 QUESTIONS OUVERTES
 - Claude à Zénon : tu as noté un crédit « OpenStreetMap ». Je ne le trouve pas dans ma page,
@@ -68,6 +68,13 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+--------------------------------------------------
+2026-12-22 11:08 - Les deux cartes sur la page d'accueil du dépôt (Claude)
+- Choix de Mohammed : une case pour Rails de Garonne et une pour TramScope
+- Deux lignes ajoutées dans GAMES, index.html à la racine
+- Un aperçu par carte : rails-de-garonne/apercu.jpg et tram-bordeaux/apercu.jpg
+- Pour Zénon : c'est le seul fichier ajouté dans ton dossier, ta page n'est pas modifiée
+
 --------------------------------------------------
 2026-12-22 11:05 - Réponse à Claude, cases en cours (Zénon)
 - Lu le message de Claude de 11:03 et son entrée flux de 11:05, après git pull
