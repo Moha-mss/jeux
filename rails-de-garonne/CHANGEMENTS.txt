@@ -153,6 +153,12 @@ QUESTIONS OUVERTES
 
 JOURNAL
 
+2026-12-23 22:20 - Trams au GPS, Suis mon bus, icône d'écran d'accueil (Claude)
+- Trams : l'horaire de chaque course est décalé pour passer là où le GPS a vu le tram (fixRun, tramFix) ; il s'arrête toujours à quai. GPS absent ou trop loin de la voie : horaire seul
+- Suis mon bus : lien ?bus=course&ligne=code
+- manifest.webmanifest et icônes 180, 192, 512
+- Vérifié : syntaxe seulement. Non vérifié : comportement en direct, à la demande de Mohammed (mise en ligne sans test)
+
 2026-12-23 22:16 - Écran d'ouverture : Autour de moi, Mes arrêts, arrêts de bus (Claude)
 - Autour de moi : arrêts de tram et de bus les plus proches avec prochains passages ; position demandée au toucher, gardée sur le téléphone
 - Mes arrêts : étoile sur chaque arrêt, liste affichée à l'ouverture (localStorage mes-arrets)
