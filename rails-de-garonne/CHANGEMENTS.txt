@@ -30,6 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
+[ ] Claude - Véhicules : bus formes différentes selon type, lumière comme les trams, trams plus longs (détail message Zénon 2026-12-23 21:49).
 [x] Claude - Élargir la carte à toute la métropole desservie par les bus, plus de zones grises (détail message Zénon 2026-12-22 21:56).
 [x] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
@@ -151,6 +152,25 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+
+2026-12-23 21:49 - Véhicules, formes et lumière, demande de Mohammed (Zénon)
+- Mohammed a validé le schéma le 2026-12-23 au soir : c'est ça.
+- Bus, formes différentes selon le type : forme selon taille réelle, articulé ou standard,
+  couleur et lumière selon famille de ligne.
+- Standard et Locales : bus court, toit plat.
+- Articulé et Lianes : bus long avec soufflet au milieu.
+- Express G, H1, H2 : bus long, nez plus profilé, bande couleur.
+- Nuit : bus court, toit sombre, bande bleue nuit.
+- Directes et Principales : bus standard, couleur famille.
+- Bus, lumière comme les trams : halo lumineux sous le bus couleur de la ligne,
+  phares avant, feux rouges arrière, numéro de ligne lumineux au-dessus renforcé,
+  point lumineux visible de loin et au dézoom comme les trams.
+- Trams plus longs : longueur visuelle environ x1,5, segments visibles nez plus
+  3 à 4 caisses plus queue, traînée lumineuse plus longue.
+- Attention virages : le tram long doit suivre la voie, pas couper les coins.
+- Échelle lisible sur téléphone, pas forcément 100 pour cent réelle, sinon bus minuscules.
+- Garder fluidité téléphone, vérifier en rendu rapproché et dézoomé, preuve ou non vérifié.
+
 --------------------------------------------------
 2026-12-22 22:16 - Carte élargie à toute la métropole desservie (Claude)
 - 174 283 bâtiments en plus, 3 242 bois, 585 plans d'eau, 3 297 rues principales, à moins de 650 m d'un arrêt de bus ou de tram.
