@@ -538,9 +538,18 @@ const FAM=[['Lianes','#00798c','01 02 04 05 07 08 09 15 16 31 35 39'],['Bus Expr
 const BUS={},busTint={},busFam={};FAM.forEach(f=>{f[2]=f[2].split(' ').map(x=>{const[c,n=c.replace(/^0/,'')]=x.split('=');BUS[c]=n;busTint[n]=f[1];busFam[n]=f[0];return[c,n]})});const BAPI='https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/';
 const busCol=n=>busTint[n],busName=n=>({Lianes:'Liane','Bus Express':'Bus Express'}[busFam[n]]||'Bus')+' '+n,busPill=n=>`<span class="bus" style="background:${busCol(n)}">${n}</span>`;
 const buses=new Map(),stopNames={},busPaths={};let busLoad=false,busRuns=null;const picked=new Set();try{(localStorage.getItem('bus-lignes')||'').split(',').forEach(c=>BUS[c]&&picked.add(c))}catch(e){}   // only trams at first: the viewer adds bus lines
-const busMesh=[join([[box(9.6,2.55,2.6,4.2,0,.4),'#ffffff'],[box(7.6,2.55,2.6,-5.2,0,.4),'#ffffff']]),
- join([[box(.9,2.3,2.4,-.95,0,.45),'#2b3840'],[box(.12,2.3,1.5,9.02,0,1.2),'#16242c'],[box(9.2,2.1,.16,4.2,0,3),'#f4f8fa'],[box(7.2,2.1,.16,-5.2,0,3),'#f4f8fa'],
-  ...[-8,-6.2,-4.4,-2.6,.6,2.4,4.2,6,7.7].map(x=>[box(1.5,2.63,.95,x,0,1.65),'#16242c']),...[-6.6,1.6,6.6].map(x=>[box(1.1,2.62,.75,x,0,0),'#16242c'])])].map((q,i)=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),200);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
+// one body per family: long with a bellows (Lianes), long with a slanted nose (Express), standard, short, short with a dark roof (night)
+const busUnit=(a,b,o={})=>{const L=b-a,m=(a+b)/2,roofC=o.roof||'#f4f8fa',end=o.nose?b-1.5:b,body=[[box(end-a,2.55,2.6,(a+end)/2,0,.4),'#ffffff']],trim=[[box(end-a-.4,2.1,.16,(a+end)/2,0,3),roofC]];
+  if(o.nose){body.push([box(1.5,2.55,1.15,b-.75,0,.4),'#ffffff'],[box(.8,2.4,1.3,b-1.1,0,1.55),'#16242c'])}else if(o.head)trim.push([box(.12,2.3,1.5,b+.02,0,1.2),'#16242c']);
+  for(let x=a+1.1;x<end-.8;x+=1.8)trim.push([box(1.4,2.63,.95,x,0,1.65),'#16242c']);
+  for(const x of L>9.5?[a+2.2,b-2.4]:[o.head?b-2.4:a+2.4])trim.push([box(1.1,2.62,.75,x,0,0),'#16242c']);
+  if(o.band)trim.push([box(L-.6,2.66,.3,m,0,1.1),o.band]);
+  if(o.head)for(const y of[-.85,.85])trim.push([box(.2,.62,.42,b+.06,y,.62),'#fff3b0']);
+  if(o.tail)for(const y of[-.95,.95])trim.push([box(.2,.45,.6,a-.05,y,.7),'#ff2a2a']);
+  if(o.joint)trim.push([box(1.5,2.25,2.35,0,0,.45),'#2b3840']);return[join(body),join(trim)]};
+const busParts={L1:busUnit(.6,9.2,{head:1,joint:1}),L2:busUnit(-8.8,-.6,{tail:1}),X1:busUnit(.6,9.8,{head:1,nose:1,joint:1,band:'#d7f26b'}),X2:busUnit(-8.8,-.6,{tail:1,band:'#d7f26b'}),S:busUnit(-6,6,{head:1,tail:1}),C:busUnit(-4.7,4.7,{head:1,tail:1}),N:busUnit(-4.7,4.7,{head:1,tail:1,roof:'#141a3d',band:'#8fa2ff'})};
+for(const k in busParts)busParts[k]=busParts[k].map(q=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),220);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
+const busKind=n=>({Lianes:'L','Bus Express':'X',Locales:'C','Bus de nuit':'N'}[busFam[n]]||'S'),busHalf={L:9,X:9.4,S:6,C:4.7,N:4.7},busGlow={};for(const n in busTint)busGlow[n]=new THREE.Color(busTint[n]).lerp(new THREE.Color('#fff'),.12);
 const busShown=()=>picked.size>0&&live()&&!solo&&!trip?.legs?.length;
 // A GPS fix is 10 to 40 s old when it arrives: the bus is moved ahead along its own route, at its recent speed, to where it should be now
 const busWays={},busAge=b=>clamp(Date.now()/1000+skew-b.at,0,60);
@@ -570,23 +579,29 @@ const busPoll=async()=>{if(!picked.size&&sel?.type!=='lines'||!live()||document.
 const busMore=async()=>{const b=sel?.type==='bus'&&buses.get(sel.key);if(!b||b.asked&&performance.now()-b.asked<30000)return;b.asked=performance.now();
   DIRECT.bus(b.route,b.dir,b.trip).then(q=>{Object.assign(stopNames,q.names);b.calls=q.calls;render();layout()}).catch(()=>{});
 };
-let busTick=0;const drawBuses=(k,wk,s)=>{let n=0;const nw=performance.now(),dt=Math.min(1,(nw-busTick)/1000);busTick=nw;buses.forEach(b=>busGo(b,dt));const on=busShown()&&s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y,ha]=busSpot(b);if(ha!=null)b.a1=ha;b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,5*k);
-    M.compose(tmp.set(x,y,.6),Q.setFromAxisAngle(Z,b.a),V(k*1.8,k*1.6,k*1.6));busMesh.forEach(m=>m.setMatrixAt(n,M));busMesh[0].setColorAt(n,C.set(busCol(b.n)));busMesh[1].setColorAt(n++,C.set('#ffffff'));
-    if(sel?.key===b.key){halo.visible=true;halo.position.set(x,y,LZ*1.35+1);halo.scale.setScalar(17*k+4/s)}});
-  busMesh.forEach(m=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true})};
+const PURE=new THREE.Color('#fff');let busTick=0;const drawBuses=(k,wk,s,nb,ng)=>{let n=0;const cnt={};for(const q in busParts)cnt[q]=0;const nw=performance.now(),dt=Math.min(1,(nw-busTick)/1000);busTick=nw;buses.forEach(b=>busGo(b,dt));const on=busShown(),near=s>.055;buses.forEach(b=>{b.p=null;if(!on||n>=200)return;const[x,y,ha]=busSpot(b);if(ha!=null)b.a1=ha;b.x=x;b.y=y;b.a+=Math.atan2(Math.sin(b.a1-b.a),Math.cos(b.a1-b.a))*.08;b.p=P(x,y,5*k);
+    n++;const T=busKind(b.n),K=k*1.8,H=busHalf[T]*K,col=C.set(busCol(b.n)),w=b.d!=null&&busWays[b.way],put=(q,h)=>{const i=cnt[q]++;M.compose(tmp.set(x,y,.6),Q.setFromAxisAngle(Z,h),V(K,k*1.6,k*1.6));busParts[q].forEach((m,j)=>{m.setMatrixAt(i,M);m.setColorAt(i,j?PURE:col)})};
+    let hf=b.a,hr=b.a;if(w&&(T==='L'||T==='X')&&b.d>H&&b.d<w.len.at(-1)-H){const f=busAt(w,b.d+H*.6),e=busAt(w,b.d-H*.6),bend=h=>b.a+clamp(Math.atan2(Math.sin(h-b.a),Math.cos(h-b.a)),-.75,.75);hf=bend(Math.atan2(f[1]-y,f[0]-x));hr=bend(Math.atan2(y-e[1],x-e[0]))}   // the two halves follow the street
+    if(near){if(T==='L'||T==='X'){put(T+'1',hf);put(T+'2',hr)}else put(T,b.a);
+      const lit=(h,d,len,wd,c)=>{if(nb>=900)return;M.compose(tmp.set(x+Math.cos(h)*d,y+Math.sin(h)*d,1.2),Q.setFromAxisAngle(Z,d>0?h:h+Math.PI),V(len,wd,1));beams.setMatrixAt(nb,M);beams.setColorAt(nb++,c)};
+      lit(hf,H,H*2.4,k*10,WHITE);lit(hr,-H,H*.75,k*4.6,RED);
+      if(ng<390){M.compose(tmp.set(x,y,1),Q.setFromAxisAngle(Z,b.a),V(H*3.6,k*24,1));glows.setMatrixAt(ng,M);glows.setColorAt(ng++,busGlow[b.n])}}
+    if(ng<390&&s<.13){const r=22/s*clamp((.13-s)/.06,0,1);M.compose(tmp.set(x,y,6*k),Q.identity(),V(r,r,1));glows.setMatrixAt(ng,M);glows.setColorAt(ng++,busGlow[b.n])}
+    if(sel?.key===b.key){halo.visible=true;halo.position.set(x,y,LZ*1.35+1);halo.scale.setScalar(H*1.15+4/s)}});
+  for(const q in busParts)busParts[q].forEach(m=>{m.count=cnt[q];m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true});return[nb,ng]};
 const busTags=s=>{if(!busShown())return;const me=sel?.type==='bus'&&buses.get(sel.key);
   if(me&&busPaths[me.way]){g.strokeStyle=busCol(me.n);g.globalAlpha=.4;g.lineWidth=3;g.lineJoin='round';busPaths[me.way].forEach(l=>{g.beginPath();let up=true;l.forEach(q=>{const p=P(q[0],q[1],1);if(!p||p[2]<.12){up=true;return}up?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]);up=false});g.stroke()});g.globalAlpha=1}
-  if(s<.1)return;g.font='800 12px Montserrat,"Segoe UI",sans-serif';g.textAlign='center';
+  if(s<.1)return;g.font='800 13px Montserrat,"Segoe UI",sans-serif';g.textAlign='center';
   [...buses.values()].filter(b=>b.p&&b.p[0]>0&&b.p[0]<VW&&b.p[1]>72&&b.p[1]<VH).sort((a,b)=>(b===me)-(a===me)).forEach(b=>{const x=b.p[0],y0=b.p[1],y=y0-22,w=g.measureText(b.n).width/2+6,q=[x-w,y-9,x+w,y+9];if(b!==me&&boxes.some(z=>q[0]<z[2]&&q[2]>z[0]&&q[1]<z[3]&&q[3]>z[1]))return;boxes.push(q);
-    g.strokeStyle=busCol(b.n);g.lineWidth=2;g.beginPath();g.moveTo(x,y+9);g.lineTo(x,y0-2);g.stroke();g.beginPath();g.roundRect?g.roundRect(q[0],q[1],2*w,18,5):g.rect(q[0],q[1],2*w,18);g.fillStyle=busCol(b.n);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.fillText(b.n,x,y+4.5)});g.textAlign='left'};
+    g.strokeStyle=busCol(b.n);g.lineWidth=2;g.beginPath();g.moveTo(x,y+9);g.lineTo(x,y0-2);g.stroke();g.beginPath();g.roundRect?g.roundRect(q[0],q[1],2*w,18,5):g.rect(q[0],q[1],2*w,18);g.fillStyle=busCol(b.n);g.shadowColor=busCol(b.n);g.shadowBlur=12;g.fill();g.shadowBlur=0;g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.fillText(b.n,x,y+4.5)});g.textAlign='left'};
 
-sets[0][0].onBeforeRender=()=>gl.clearDepth();        // trams are never hidden by a building or a tree
+sets[0][0].onBeforeRender=()=>{gl.state.buffers.depth.setMask(true);gl.clearDepth()};        // trams are never hidden by a building or a tree
 const halo=new THREE.Mesh(new THREE.RingGeometry(.91,1,56),new THREE.MeshBasicMaterial({color:'#e1007f',depthTest:false,transparent:true}));halo.renderOrder=5;scene.add(halo);
 // light on the track: white beam in front, red glow behind, and a halo that makes trams shine from afar
 const lightMat=(frag)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 u;varying vec3 c;void main(){u=uv;c=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nc=instanceColor;\n#endif\ngl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;varying vec3 c;void main(){float a='+frag+';gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}'});
 const lamp=(geo,frag,n,order)=>{const m=new THREE.InstancedMesh(geo,lightMat(frag),n);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=order;scene.add(m);return m};
-const beams=lamp(new THREE.PlaneGeometry(1,1).translate(.5,0,0),'pow(1.-u.x,1.4)*smoothstep(0.,.18,u.y)*smoothstep(1.,.82,u.y)',300,6),glows=lamp(new THREE.PlaneGeometry(1,1),'pow(max(0.,1.-length(u-.5)*2.),2.2)',160,8);
-glows.material.depthTest=false;beams.material.side=THREE.DoubleSide;beams.material.depthTest=false;const WHITE=new THREE.Color('#fff8e8'),RED=new THREE.Color('#ff2a2a'),glowC={};for(const l in COLOR)glowC[l]=new THREE.Color(COLOR[l]).lerp(new THREE.Color('#fff'),.1);
+const beams=lamp(new THREE.PlaneGeometry(1,1).translate(.5,0,0),'pow(1.-u.x,1.4)*smoothstep(0.,.18,u.y)*smoothstep(1.,.82,u.y)',910,6),glows=lamp(new THREE.PlaneGeometry(1,1),'pow(max(0.,1.-length(u-.5)*2.),2.2)',400,6.5);
+glows.material.depthTest=false;beams.material.side=THREE.DoubleSide;beams.material.depthTest=false;const WHITE=new THREE.Color('#ffd658'),RED=new THREE.Color('#ff2a2a'),glowC={};for(const l in COLOR)glowC[l]=new THREE.Color(COLOR[l]).lerp(new THREE.Color('#fff'),.1);
 const paintC={};for(const l in COLOR)paintC[l]=new THREE.Color(COLOR[l]);
 
 /* ---------- stations ---------- */
@@ -617,19 +632,19 @@ const draw=()=>{
   stBase.instanceMatrix.needsUpdate=stTop.instanceMatrix.needsUpdate=stTop.instanceColor.needsUpdate=true;
   let nb=0,ng=0;const k=Math.max(clamp(s*250,13,74)/(44*s),1.25),wk=Math.max(k*1.3,LW*1.5/2.7),tz=LZ*1.2+rs*.34,n=[0,0];trams=[];halo.visible=false;
   running().forEach(run=>{const v=run.s;if(!visible(v.line))return;
-    {const w=spot(run),o={s:v,run,w,key:run.key},end=v.r.len.at(-1),half=CAR*2.5*k,d0=clamp(w.d,half,end-half);
-      for(let c=-2;c<=2;c++){const q=point(v.r,d0+c*CAR*k),off=v.r.slot*LW*1.22+(v.dir?-1:1)*LW*.22,x=q.x+q.nx*off,y=q.y+q.ny*off,nose=Math.abs(c)===2;if(!c){o.x=x;o.y=y;o.p=P(x,y,LZ+3*k)}
-        const set=sets[nose?0:1],i=n[nose?0:1]++;if(i>=NC)continue;M.compose(tmp.set(x,y,tz),Q.setFromAxisAngle(Z,q.h+(c===-2?Math.PI:0)),V(k,wk,wk));set.forEach(m=>m.setMatrixAt(i,M));set[0].setColorAt(i,paintC[v.line])}
+    {const w=spot(run),o={s:v,run,w,key:run.key},end=v.r.len.at(-1),half=CAR*3.5*k,d0=clamp(w.d,half,end-half);
+      for(let c=-3;c<=3;c++){const q=point(v.r,d0+c*CAR*k),off=v.r.slot*LW*1.22+(v.dir?-1:1)*LW*.22,x=q.x+q.nx*off,y=q.y+q.ny*off,nose=Math.abs(c)===3;if(!c){o.x=x;o.y=y;o.p=P(x,y,LZ+3*k)}
+        const set=sets[nose?0:1],i=n[nose?0:1]++;if(i>=NC)continue;M.compose(tmp.set(x,y,tz),Q.setFromAxisAngle(Z,q.h+(c===-3?Math.PI:0)),V(k,wk,wk));set.forEach(m=>m.setMatrixAt(i,M));set[0].setColorAt(i,paintC[v.line])}
       if(sel?.type==='tram'&&sel.key===o.key){halo.visible=true;halo.position.set(o.x,o.y,LZ*1.35+1);halo.scale.setScalar(half*1.2+4/s)}
       const v1=v.dir?-1:1,hd=clamp(d0+v1*half,0,end),q=point(v.r,hd),tl=point(v.r,clamp(d0-v1*half,0,end)),off=v.r.slot*LW*1.22-v1*LW*.22,a=q.h+(v.dir?Math.PI:0),wd=2.7*wk;
       const hp=[q.x+q.nx*off,q.y+q.ny*off];o.hp=P(...hp,tz+3.6*wk);o.go=P(hp[0]+Math.cos(a)*half,hp[1]+Math.sin(a)*half,tz);
       if(nb<298){M.compose(tmp.set(...hp,LZ*1.2+1),Q.setFromAxisAngle(Z,a),V(half*1.5,wd*1.3,1));beams.setMatrixAt(nb,M);beams.setColorAt(nb++,WHITE);
-        M.compose(tmp.set(tl.x+tl.nx*off,tl.y+tl.ny*off,LZ*1.2+1),Q.setFromAxisAngle(Z,tl.h+(v.dir?0:Math.PI)),V(half*.6,wd,1));beams.setMatrixAt(nb,M);beams.setColorAt(nb++,RED)}
+        M.compose(tmp.set(tl.x+tl.nx*off,tl.y+tl.ny*off,LZ*1.2+1),Q.setFromAxisAngle(Z,tl.h+(v.dir?0:Math.PI)),V(half*.9,wd,1));beams.setMatrixAt(nb,M);beams.setColorAt(nb++,RED)}
       if(ng<160&&s<.13){const g0=20/s*clamp((.13-s)/.06,0,1);M.compose(tmp.set(o.x,o.y,tz+3*wk),Q.identity(),V(g0,g0,1));glows.setMatrixAt(ng,M);glows.setColorAt(ng++,glowC[v.line])}
       trams.push(o)}});
-  beams.count=nb;glows.count=ng;[beams,glows].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true});
+  [nb,ng]=drawBuses(k,wk,s,nb,ng);beams.count=nb;glows.count=ng;[beams,glows].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true});
   sets.forEach((set,i)=>set.forEach((m,j)=>{m.count=Math.min(n[i],NC);m.instanceMatrix.needsUpdate=true;if(j===0&&m.instanceColor)m.instanceColor.needsUpdate=true}));
-  drawBuses(k,wk,s);gl.render(scene,eye);
+  gl.render(scene,eye);
   g.clearRect(0,0,VW,VH);boxes=[];
   if(sel?.type==='station'&&sel.s.p)label(sel.s.name,sel.s.p[0],sel.s.p[1]-18,{size:18,w:800,force:1,col:'#e1007f'});
   trip?.legs?.forEach(l=>[l.s.stops[l.i],l.s.stops[l.j]].forEach(i=>{const t=stations[i];if(t.p)label(t.name,t.p[0],t.p[1]-15,{size:15,w:800})}));

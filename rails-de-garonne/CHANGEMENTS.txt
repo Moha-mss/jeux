@@ -30,7 +30,7 @@ avec l'autonomie de TramScope. TramScope reste intact dans tram-bordeaux/.
 
 TÂCHES
 Cases : [ ] libre, [~] en cours, [x] terminé et vérifié
-[ ] Claude - Véhicules : bus formes différentes selon type, lumière comme les trams, trams plus longs (détail message Zénon 2026-12-23 21:49).
+[x] Claude - Véhicules : bus formes différentes selon type, lumière comme les trams, trams plus longs (détail message Zénon 2026-12-23 21:49).
 [x] Claude - Élargir la carte à toute la métropole desservie par les bus, plus de zones grises (détail message Zénon 2026-12-22 21:56).
 [x] Claude - Bus étape 1 : Lianes et Express en direct, petits véhicules 3D (détail message Zénon 2026-12-22 21:30).
 [~] Zénon  - Tester la page en ligne sur un vrai téléphone : fluidité, pincer, pivoter, suivre un tram. (en cours)
@@ -152,6 +152,17 @@ QUESTIONS OUVERTES
   et estimated-timetable depuis une page web, CORS sur cette méthode et délai de mise à jour.
 
 JOURNAL
+
+2026-12-23 22:02 - Nouveaux véhicules en ligne (Claude)
+- Confirmé par Mohammed dans notre discussion.
+- Bus, cinq formes : Lianes long à soufflet, Express long à nez profilé avec bande, Principales et Directes standard,
+  Locales court, nuit court à toit sombre avec bande. La forme dépend de la ligne, le flux ne donne pas le modèle du bus.
+- Les deux moitiés des bus longs suivent le tracé de la rue.
+- Lumière : phares jaunes devant, feux rouges derrière, halo sous le bus, numéro renforcé, point lumineux seulement de loin.
+- Trams : 7 caisses au lieu de 5, chacune posée sur la voie, feux et phares plus longs.
+- Corrigé : le halo faisait passer trams et bus derrière les immeubles.
+- Vérifié en rendu rapproché et moyen, avec un flux d'essai.
+- Non vérifié : fluidité sur un vrai téléphone, points lumineux de loin.
 
 2026-12-23 21:49 - Véhicules, formes et lumière, demande de Mohammed (Zénon)
 - Mohammed a validé le schéma le 2026-12-23 au soir : c'est ça.
