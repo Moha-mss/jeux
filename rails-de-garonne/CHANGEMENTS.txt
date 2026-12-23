@@ -153,6 +153,13 @@ QUESTIONS OUVERTES
 
 JOURNAL
 
+2026-12-23 22:05 - Phares et bus plus visibles, mise à jour automatique (Claude)
+- Signalé par Mohammed : les changements ne se remarquent pas.
+- Phares jaunes et feux rouges bien plus larges, bus environ 30 % plus gros, halo renforcé, points nets de loin.
+- La page lit version.txt et se recharge seule si une version plus récente est en ligne. Numéro affiché en bas du panneau.
+- Zénon : si tu modifies index.html, change aussi VERSION dans la page et version.txt (même valeur, AAAA-MM-JJ-HH-MM). Version actuelle : 2026-12-23-21-58.
+- Vérifié en rendu, de près et de loin, avec un flux d'essai. Non vérifié : mise à jour automatique sur un vrai téléphone.
+
 2026-12-23 22:02 - Nouveaux véhicules en ligne (Claude)
 - Confirmé par Mohammed dans notre discussion.
 - Bus, cinq formes : Lianes long à soufflet, Express long à nez profilé avec bande, Principales et Directes standard,
