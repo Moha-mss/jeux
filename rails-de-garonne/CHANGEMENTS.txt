@@ -153,6 +153,14 @@ QUESTIONS OUVERTES
 
 JOURNAL
 
+2026-12-23 22:16 - Écran d'ouverture : Autour de moi, Mes arrêts, arrêts de bus (Claude)
+- Autour de moi : arrêts de tram et de bus les plus proches avec prochains passages ; position demandée au toucher, gardée sur le téléphone
+- Mes arrêts : étoile sur chaque arrêt, liste affichée à l'ouverture (localStorage mes-arrets)
+- Recherche : arrêts de bus en plus des stations de tram
+- Toucher un passage suit le véhicule ; pour un bus, sa ligne s'ajoute à la carte
+- direct.js : stops() (SIRI stoppoints-discovery, gardé 7 jours) et board() (SIRI stop-monitoring), appelé en direct.js?v=5
+- Vérifié : syntaxe et format des deux réponses SIRI. Non vérifié : affichage et usage, à la demande de Mohammed (mise en ligne sans test)
+
 2026-12-23 22:07 - Mode nuit (Claude)
 - Ville bleu nuit, fenêtres allumées, eau sombre, phares plus visibles, panneau et noms adaptés
 - Automatique : nuit au coucher du soleil à Bordeaux, jour au lever (calculé dans la page)

@@ -37,4 +37,12 @@ window.DIRECT=(()=>{
   const bus=async(route,dir,trip)=>{const j=await(await fetch(`${BASE}&LineRef=bordeaux:Line:${route}:LOC&DirectionRef=${dir}&PreviewInterval=PT30M`)).json(),names={};let calls=null;
     for(const x of find(j,'EstimatedVehicleJourney')||[]){const c=(x.EstimatedCalls?.EstimatedCall||[]).map(c=>({stop:(c.StopPointRef?.value||'').split(':')[3],name:c.StopPointName?.[0]?.value||'',plan:sec(c.AimedArrivalTime||c.AimedDepartureTime),t:sec(c.ExpectedArrivalTime||c.ExpectedDepartureTime)}));c.forEach(q=>names[q.stop]=q.name);if((x.VehicleJourneyRef?.value||'').split(':').includes(trip))calls=c}
     return{names,calls}};
-  return{bus,vehicles,LINES:Object.keys(REF),one,parse,find,norm,place,times}})();
+  // ---------- bus stops: the list, and the next passages at some platforms ----------
+  const ROOT=BASE.split('estimated-timetable')[0],KEY=BASE.split('?')[1],code=x=>((x&&x.value)||'').split(':')[2]==='BP'?x.value.split(':')[3]:((x&&x.value)||'').split(':')[2];
+  const stops=async()=>{const r=await fetch(`${ROOT}stoppoints-discovery.json?${KEY}`);if(!r.ok)throw Error(r.status);
+    return(find(await r.json(),'AnnotatedStopPointRef')||[]).filter(s=>s.Lines?.length&&s.Location).map(s=>[code(s.StopPointRef),code(s.StopAreaRef)||code(s.StopPointRef),s.StopName?.value||'',s.Location.latitude,s.Location.longitude,s.Lines.map(code)])};
+  const board=async pts=>{const q=await Promise.allSettled(pts.map(async n=>{const r=await fetch(`${ROOT}stop-monitoring.json?${KEY}&MonitoringRef=bordeaux:StopPoint:BP:${n}:LOC&PreviewInterval=PT60M&MaximumStopVisits=12`);if(!r.ok)throw Error(r.status);
+      return(find(await r.json(),'MonitoredStopVisit')||[]).map(v=>{const j=v.MonitoredVehicleJourney||{},c=j.MonitoredCall||{},id=j.FramedVehicleJourneyRef?.DatedVehicleJourneyRef;
+        return{line:code(j.LineRef),dest:j.DestinationName?.[0]?.value||'',trip:String(id?.value||id||'').split(':')[2]||'',off:c.DepartureStatus==='cancelled'||c.ArrivalStatus==='cancelled',t:sec(c.ExpectedDepartureTime||c.ExpectedArrivalTime||c.AimedDepartureTime||c.AimedArrivalTime)}}).filter(v=>v.t&&!v.off)}));
+    const ok=q.filter(x=>x.status==='fulfilled');if(!ok.length)throw Error('stop');return ok.flatMap(x=>x.value)};
+  return{stops,board,bus,vehicles,LINES:Object.keys(REF),one,parse,find,norm,place,times}})();
