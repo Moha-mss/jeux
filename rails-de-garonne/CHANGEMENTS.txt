@@ -153,6 +153,15 @@ QUESTIONS OUVERTES
 
 JOURNAL
 
+2026-12-23 22:07 - Mode nuit (Claude)
+- Ville bleu nuit, fenêtres allumées, eau sombre, phares plus visibles, panneau et noms adaptés
+- Automatique : nuit au coucher du soleil à Bordeaux, jour au lever (calculé dans la page)
+- Bouton lune en haut : choix manuel gardé sur le téléphone ; revenir au réglage du moment remet l'automatique
+- Code : setNight(), sunTimes(), variables CSS sous :root.night
+- Vérifié sur navigateur simulé avec flux fictifs : coucher 17h25, lever 8h38, bouton, trois niveaux de zoom
+- Non vérifié : fluidité sur un vrai téléphone
+- Prochaine tâche (Claude) : écran d'ouverture, Autour de moi et Mes arrêts
+
 2026-12-23 22:05 - Phares et bus plus visibles, mise à jour automatique (Claude)
 - Signalé par Mohammed : les changements ne se remarquent pas.
 - Phares jaunes et feux rouges bien plus larges, bus environ 30 % plus gros, halo renforcé, points nets de loin.

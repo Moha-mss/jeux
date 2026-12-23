@@ -13,7 +13,9 @@
 <meta name="claude:search" content="Carte 3D interactive du tram de Bordeaux : les lignes A à F, 135 stations, la Garonne et des trams animés selon les horaires en temps réel de Bordeaux Métropole (ou simulés si le flux ne répond pas). On touche un tram pour le suivre, une station pour voir les prochains passages, et on calcule un trajet de station à station. Ville en relief claire aux couleurs du réseau, vrais bâtiments, trams en couleur avec phares et prochain arrêt. Carte de métro, plan de transport, live transit map.">
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{color-scheme:light;--bg:#dfe8ec;--panel:#fff;--raise:#eaf3f7;--ink:#16242c;--soft:#566771;--stone:#007fb0;--deep:#085d82;--pink:#e1007f}
+:root{color-scheme:light;--bg:#dfe8ec;--panel:#fff;--raise:#eaf3f7;--ink:#16242c;--soft:#566771;--stone:#007fb0;--deep:#085d82;--line:#cfdde3;--ok:#1d7a34;--bad:#b80068;--pink:#e1007f}
+:root.night{color-scheme:dark;--bg:#0b1424;--panel:#14233a;--raise:#22364f;--ink:#f0f5fa;--soft:#a9bccd;--stone:#0b78ad;--deep:#9ad6f5;--line:#3a5270;--ok:#74dc90;--bad:#ff93c8}
+.night .pill{box-shadow:0 0 0 1.5px #ffffff45}.night .buslist button{background:none;color:#fff}.night .buslist button[aria-pressed=true]{background:var(--c)}.night #gl{background:#0b1424}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Montserrat,"Segoe UI",sans-serif;overflow:hidden}
@@ -34,14 +36,14 @@ h1,h2,p{margin:0}
 #clock{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 #rate{height:36px;min-width:52px;margin-left:8px;border-radius:18px;background:var(--raise);color:var(--deep);font-weight:800;font-size:14px}
 #sim{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;color:var(--soft)}
-#sim.on{color:#1d7a34}#sim.on::before{background:#35b24a;animation:beat 2s infinite}@keyframes beat{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){#sim.on::before{animation:none}}
-#rate[hidden]{display:none}.late{font-size:13px;font-weight:700;color:#1d7a34;margin-top:2px}.late.bad{color:#c1005f}.meet{font-weight:800;color:#b80068;margin:4px 0;font-size:16px}.stops{max-height:38vh;overflow:auto;margin:4px 0}.stops button{display:flex;width:100%;min-height:46px;align-items:center;text-align:left;border-top:1px solid #dfe8ec;padding:0 4px}.stops span{flex:1}.copy{width:100%;font-size:16px;padding:12px;border:2px solid #cfdde3;border-radius:12px;margin:10px 0}
+#sim.on{color:var(--ok)}#sim.on::before{background:#35b24a;animation:beat 2s infinite}@keyframes beat{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){#sim.on::before{animation:none}}
+#rate[hidden]{display:none}.late{font-size:13px;font-weight:700;color:var(--ok);margin-top:2px}.late.bad{color:var(--bad)}.meet{font-weight:800;color:var(--bad);margin:4px 0;font-size:16px}.stops{max-height:38vh;overflow:auto;margin:4px 0}.stops button{display:flex;width:100%;min-height:46px;align-items:center;text-align:left;border-top:1px solid var(--line);padding:0 4px}.stops span{flex:1}.copy{width:100%;font-size:16px;padding:12px;border:2px solid var(--line);border-radius:12px;margin:10px 0}
 #sim::before{content:"";width:9px;height:9px;border-radius:50%;background:#f28705}
 #top .ic{width:44px;height:44px;display:grid;place-items:center;color:var(--deep)}
 </style>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="map" tabindex="0" role="application" aria-label="Carte 3D des trams de Bordeaux. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
-<div id="top"><span id="clock">--:--</span><button id="rate" aria-label="Vitesse de la simulation">&times;20</button><button id="sim" aria-label="Basculer entre direct et simulation">Connexion</button><button class="ic" id="north" aria-label="Remettre le nord en haut"><svg id="needle" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 4l4 10h-8z" fill="#e1007f"/><path d="M15 26l4-10h-8z" fill="currentColor" opacity=".35"/></svg></button><button class="ic" id="info" aria-label="À propos"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="12"/><path d="M14 12.5v7.5" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="8.4" r="1" fill="currentColor"/></svg></button></div>
+<div id="top"><span id="clock">--:--</span><button id="rate" aria-label="Vitesse de la simulation">&times;20</button><button id="sim" aria-label="Basculer entre direct et simulation">Connexion</button><button class="ic" id="moon" aria-label="Mode nuit" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21.5 15.5A9 9 0 1 1 10.5 4.5a7.2 7.2 0 0 0 11 11z"/></svg></button><button class="ic" id="north" aria-label="Remettre le nord en haut"><svg id="needle" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 4l4 10h-8z" fill="#e1007f"/><path d="M15 26l4-10h-8z" fill="currentColor" opacity=".35"/></svg></button><button class="ic" id="info" aria-label="À propos"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="14" r="12"/><path d="M14 12.5v7.5" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="8.4" r="1" fill="currentColor"/></svg></button></div>
 
 <style>
 #ctl{position:fixed;right:12px;bottom:200px;display:grid;gap:2px;background:var(--panel);border-radius:14px;z-index:2;color:var(--deep);box-shadow:0 3px 14px #0b3a5030}
@@ -79,7 +81,7 @@ h1,h2,p{margin:0}
 #grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3d0d6;margin:auto}
 #find{padding:0 16px;flex:none}
 #name{font-size:19px;font-weight:800;color:var(--deep);letter-spacing:-.02em;margin:0 0 10px}
-#f{display:flex;align-items:center;border:2px solid #cfdde3;border-radius:26px;height:50px;padding-left:16px}
+#f{display:flex;align-items:center;border:2px solid var(--line);border-radius:26px;height:50px;padding-left:16px}
 #f:focus-within{border-color:var(--stone)}
 #q{flex:1;height:100%;border:0;background:none;padding:0 10px;font-size:16px;outline:0}
 #q::placeholder{color:var(--soft);opacity:1}
@@ -104,7 +106,7 @@ h1,h2,p{margin:0}
 <section id="sheet" aria-label="Recherche et détails">
   <button id="grab" aria-label="Réduire ou agrandir le panneau"></button>
   <div id="find"><h1 id="name">BusTramSuivi</h1>
-    <form id="f" role="search"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#085d82" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="q" autocomplete="off" placeholder="Rechercher une station" aria-label="Rechercher une station"><button type="button" id="clear" aria-label="Effacer" hidden>&times;</button></form>
+    <form id="f" role="search"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" style="stroke:var(--deep)" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="q" autocomplete="off" placeholder="Rechercher une station" aria-label="Rechercher une station"><button type="button" id="clear" aria-label="Effacer" hidden>&times;</button></form>
     <div id="sug" hidden></div>
     <div id="row"><div id="lines" role="group" aria-label="Isoler une ligne"></div><button id="bus" aria-pressed="false">Bus</button><button id="go">Trajet</button></div></div>
   <div id="body"><p class="sub">Touchez un tram pour le suivre, une station pour ses passages.</p></div>
@@ -299,7 +301,7 @@ const nextK=(s,i,t)=>Math.ceil((t-s.phase-s.arr[i]-DWELL)/HEAD);
 
 let opened=null;   // what the panel last opened on: anything new unfolds it
 /* ---------- version: the page replaces itself when a newer one is online ---------- */
-const VERSION='2026-12-23-21-58';
+const VERSION='2026-12-23-22-07';
 const renew=async()=>{if(!/^http/.test(location.protocol)||document.hidden||trip||sel)return;try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{4}-\d/.test(v)||v<=VERSION)return;const u=new URL(location.href);if(u.searchParams.get('v')===v)return;u.searchParams.set('v',v);location.replace(u)}catch(e){}};
 setTimeout(renew,1500);setInterval(renew,180000);
 
@@ -347,7 +349,8 @@ const resize=()=>{const r=Math.min(devicePixelRatio||1,2);VW=innerWidth;VH=inner
 
 /* ---------- light ---------- */
 gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
-scene.add(new THREE.HemisphereLight('#ffffff','#bccdd6',2.15));
+const hemi=new THREE.HemisphereLight('#ffffff','#bccdd6',2.15);scene.add(hemi);
+let night=false;const nightU={value:0},soils=[];   // soils: [material, day colour, night colour]
 const sun=new THREE.DirectionalLight('#fff6ea',2.3);sun.position.set(-5200,-3600,4200);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-3600,right:3600,top:3600,bottom:-3600,near:100,far:14000});sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0008;sun.shadow.normalBias=3;scene.add(sun);
 const lam=(color,o={})=>new THREE.MeshLambertMaterial({color,...o});
@@ -364,17 +367,17 @@ const roof=(l,w,h,x=0,y=0,z=0)=>{const a=l/2,b=w/2,k=Math.max(0,a-b),p=[[-a,-b,0
 const water=[DATA.water.garonne.map(W),DATA.water.lac.map(W)];
 {const s=new THREE.Shape([[-3e4,-3e4],[3e4,-3e4],[3e4,3e4],[-3e4,3e4]].map(p=>new THREE.Vector2(...p)));
  water.forEach(w=>s.holes.push(new THREE.Path(w.map(p=>new THREE.Vector2(...p)))));
- const m=new THREE.Mesh(new THREE.ShapeGeometry(s),lam('#e3eaed'));m.receiveShadow=true;m.renderOrder=-10;scene.add(m);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(s),lam('#e3eaed'));soils.push([m.material,'#e3eaed','#8b9cc0']);m.receiveShadow=true;m.renderOrder=-10;scene.add(m);
  const v=[];water.forEach(w=>w.forEach((a,i)=>{const b=w[(i+1)%w.length];v.push(a[0],a[1],0,b[0],b[1],0,b[0],b[1],-12,a[0],a[1],0,b[0],b[1],-12,a[0],a[1],-12)}));
  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.computeVertexNormals();scene.add(new THREE.Mesh(q,lam('#b9c9d1',{side:THREE.DoubleSide})))}
-const waterU={time:{value:0},eye:{value:V()},fogN:{value:0},fogF:{value:0},fogC:{value:new THREE.Color(NIGHT)}};
+const waterU={time:{value:0},eye:{value:V()},fogN:{value:0},fogF:{value:0},fogC:{value:new THREE.Color(NIGHT)},night:nightU};
 const waterMat=new THREE.ShaderMaterial({uniforms:waterU,
  vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
- fragmentShader:`varying vec3 w;uniform float time,fogN,fogF;uniform vec3 eye,fogC;
+ fragmentShader:`varying vec3 w;uniform float time,fogN,fogF,night;uniform vec3 eye,fogC;
  void main(){vec3 d=eye-w;float l=length(d);d/=l;vec2 p=w.xy;float f=clamp(1.-l/5200.,0.,1.);
  p+=vec2(sin(p.y*.013+time*.3),cos(p.x*.011))*22.;vec2 n=vec2(sin(p.x*.071+p.y*.043+time)+sin(p.x*.029-p.y*.061+time*.7)+sin(p.x*.013+p.y*.008),cos(p.y*.067-p.x*.038+time*.8)+sin(p.y*.023+p.x*.041-time*.6))*.03*f*f;
  vec3 N=normalize(vec3(n,1.));vec3 S=normalize(vec3(-.6,.25,.3));float fr=pow(1.-max(dot(N,d),0.),2.5);
- float sp=pow(max(dot(reflect(-S,N),d),0.),40.);vec3 c=mix(vec3(.17,.50,.70),vec3(.45,.72,.84),fr)+vec3(1.)*sp*.12+n.x*.12;
+ float sp=pow(max(dot(reflect(-S,N),d),0.),40.);vec3 c=mix(vec3(.17,.50,.70),vec3(.45,.72,.84),fr)+vec3(1.)*sp*.12+n.x*.12;c=mix(c,mix(vec3(.018,.06,.13),vec3(.07,.15,.27),fr)+vec3(1.,.8,.5)*sp*.22+n.x*.07,night);
  gl_FragColor=vec4(mix(c,fogC,smoothstep(fogN,fogF,l)),1.);
  #include <colorspace_fragment>
  }`});
@@ -409,10 +412,10 @@ seeds.forEach((s,si)=>{const mid=Math.hypot(s[0],s[1])<3300,pitch=mid?37:50,N=Ma
     else homes.push([x,y,s[2],pitch*(.86+rnd()*.16),pitch*(.78+rnd()*.2),mid?clamp(27-d/260,11,27)*(.75+rnd()*.5):8+rnd()*7])}});
 // Lit windows are drawn in the shader, so they cost no geometry
 const windows=(mat,lit,real)=>{mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vM;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+(real?'vW=(modelMatrix*vec4(position,1.)).xyz;vM=normalize(normal);':'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vM=normalize(mat3(instanceMatrix)*normal);'));
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vM;float hs(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.71)))*43758.54);}').replace('#include <opaque_fragment>',`
+  s.uniforms.night=nightU;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float night;varying vec3 vW,vM;float hs(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.71)))*43758.54);}').replace('#include <opaque_fragment>',`
   if(abs(vM.z)<.2){vec2 q=vec2(dot(vW.xy,normalize(vec2(-vM.y,vM.x)))/${real?'2.9':'4.6'},vW.z/${real?'4.2':'5.4'}),f=fract(q);vec2 fw=fwidth(q);float k=1.-smoothstep(.25,.7,max(fw.x,fw.y));
    float pane=step(.28,f.x)*step(f.x,.72)*step(.22,f.y)*step(f.y,.8);float r=hs(vec3(floor(q),floor(dot(vW.xy,vM.xy)/9.)));
-   outgoingLight=mix(outgoingLight,mix(outgoingLight*.86,vec3(.95,.93,.85),step(${(1-lit).toFixed(2)},r)),pane*k);
+   outgoingLight=mix(outgoingLight,mix(outgoingLight*.86,mix(vec3(.95,.93,.85),vec3(1.,.56,.17)*(.55+fract(r*37.)*.7),night),step(mix(${(1-lit).toFixed(2)},.66,night),r)),pane*k);outgoingLight+=night*(1.-k)*vec3(.085,.045,.012);
    outgoingLight*=.62+.38*smoothstep(0.,16.,vW.z);}
   #include <opaque_fragment>`)};mat.customProgramCacheKey=()=>'win'+lit+!!real;return mat};
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=V(0,0,1),C=new THREE.Color();
@@ -508,8 +511,8 @@ const flat=async list=>{const v=[],ix=[];let t=performance.now();for(const q of 
 const roads=list=>{const v=[],ix=[],WD={1:17,2:13,3:10,4:7.5};for(const q of list){const w=WD[q[0]]/2,n=(q.length-1)/2,b=v.length/3,X=i=>q[1+i*2],Y=i=>q[2+i*2];for(let i=0;i<n;i++){const a=Math.max(0,i-1),c=Math.min(n-1,i+1);let dx=X(c)-X(a),dy=Y(c)-Y(a);const l=Math.hypot(dx,dy)||1;dx*=w/l;dy*=w/l;v.push(X(i)-dy,Y(i)+dx,0,X(i)+dy,Y(i)-dx,0);if(i)ix.push(b+i*2-2,b+i*2-1,b+i*2,b+i*2-1,b+i*2+1,b+i*2)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===2?1:0),3));g.setIndex(ix);return g};
 const loadMetro=async()=>{const i=await fetch('ville/index.json');if(!i.ok)return;for(const k in await i.json()){const[a,b]=k.split('_').map(Number);cells.set(k,{k,x:a*1000+500,y:b*1000+500,st:0})}cellsReady=true;
-  const S=await(await fetch('ville/sol.json')).json(),soil=c=>{const m=lam(c);return m};
-  paint(await flat(S.bois),soil('#cfe2bf'),-9).receiveShadow=true;paint(roads(S.rues),soil('#f8fbfc'),-8).receiveShadow=true;paint(await flat(S.eau),waterMat,-7)};
+  const S=await(await fetch('ville/sol.json')).json(),soil=(c,n)=>{const m=lam(night?n:c);soils.push([m,c,n]);return m};
+  paint(await flat(S.bois),soil('#cfe2bf','#5f8a86'),-9).receiveShadow=true;paint(roads(S.rues),soil('#f8fbfc','#ffc46a'),-8).receiveShadow=true;paint(await flat(S.eau),waterMat,-7)};
 // far quarters keep only their larger buildings (each tile lists them first)
 const detail=()=>{if(!realCity)return;around();const w=woods.instanceMatrix.count;woods.count=w>9000?Math.round(w*clamp(cam.s*2.6,.3,1)):w;tiles.forEach(m=>{const d=Math.hypot(m.position.x-eye.position.x,m.position.y-eye.position.y,eye.position.z),px=10*cam.s*dist/d,u=m.userData;if(u.ext)m.visible=px>.5;const c=px>(u.c===u.all?1.35:1.55)?u.all:px>.45?u.some:u.few;if(u.c!==c){u.c=c;m.geometry.setDrawRange(0,c)}})};
 
@@ -544,16 +547,16 @@ const BUS={},busTint={},busFam={};FAM.forEach(f=>{f[2]=f[2].split(' ').map(x=>{c
 const busCol=n=>busTint[n],busName=n=>({Lianes:'Liane','Bus Express':'Bus Express'}[busFam[n]]||'Bus')+' '+n,busPill=n=>`<span class="bus" style="background:${busCol(n)}">${n}</span>`;
 const buses=new Map(),stopNames={},busPaths={};let busLoad=false,busRuns=null;const picked=new Set();try{(localStorage.getItem('bus-lignes')||'').split(',').forEach(c=>BUS[c]&&picked.add(c))}catch(e){}   // only trams at first: the viewer adds bus lines
 // one body per family: long with a bellows (Lianes), long with a slanted nose (Express), standard, short, short with a dark roof (night)
-const busUnit=(a,b,o={})=>{const L=b-a,m=(a+b)/2,roofC=o.roof||'#f4f8fa',end=o.nose?b-1.5:b,body=[[box(end-a,2.55,2.6,(a+end)/2,0,.4),'#ffffff']],trim=[[box(end-a-.4,2.1,.16,(a+end)/2,0,3),roofC]];
+const busUnit=(a,b,o={})=>{const L=b-a,m=(a+b)/2,roofC=o.roof||'#f4f8fa',end=o.nose?b-1.5:b,glass=[],body=[[box(end-a,2.55,2.6,(a+end)/2,0,.4),'#ffffff']],trim=[[box(end-a-.4,2.1,.16,(a+end)/2,0,3),roofC]];
   if(o.nose){body.push([box(1.5,2.55,1.15,b-.75,0,.4),'#ffffff'],[box(.8,2.4,1.3,b-1.1,0,1.55),'#16242c'])}else if(o.head)trim.push([box(.12,2.3,1.5,b+.02,0,1.2),'#16242c']);
-  for(let x=a+1.1;x<end-.8;x+=1.8)trim.push([box(1.4,2.63,.95,x,0,1.65),'#16242c']);
+  for(let x=a+1.1;x<end-.8;x+=1.8)glass.push([box(1.4,2.63,.95,x,0,1.65),'#ffffff']);
   for(const x of L>9.5?[a+2.2,b-2.4]:[o.head?b-2.4:a+2.4])trim.push([box(1.1,2.62,.75,x,0,0),'#16242c']);
   if(o.band)trim.push([box(L-.6,2.66,.3,m,0,1.1),o.band]);
   if(o.head)for(const y of[-.85,.85])trim.push([box(.2,.62,.42,b+.06,y,.62),'#fff3b0']);
   if(o.tail)for(const y of[-.95,.95])trim.push([box(.2,.45,.6,a-.05,y,.7),'#ff2a2a']);
-  if(o.joint)trim.push([box(1.5,2.25,2.35,0,0,.45),'#2b3840']);return[join(body),join(trim)]};
+  if(o.joint)trim.push([box(1.5,2.25,2.35,0,0,.45),'#2b3840']);return[join(body),join(trim),join(glass)]};
 const busParts={L1:busUnit(.6,9.2,{head:1,joint:1}),L2:busUnit(-8.8,-.6,{tail:1}),X1:busUnit(.6,9.8,{head:1,nose:1,joint:1,band:'#d7f26b'}),X2:busUnit(-8.8,-.6,{tail:1,band:'#d7f26b'}),S:busUnit(-6,6,{head:1,tail:1}),C:busUnit(-4.7,4.7,{head:1,tail:1}),N:busUnit(-4.7,4.7,{head:1,tail:1,roof:'#141a3d',band:'#8fa2ff'})};
-for(const k in busParts)busParts[k]=busParts[k].map(q=>{const m=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),220);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
+const busGlass=new THREE.MeshBasicMaterial({color:'#16242c',vertexColors:true,transparent:true});for(const k in busParts)busParts[k]=busParts[k].map((q,j)=>{const m=new THREE.InstancedMesh(q,j===2?busGlass:new THREE.MeshBasicMaterial({color:'#fff',vertexColors:true,transparent:true}),220);m.setColorAt(0,new THREE.Color('#fff'));m.frustumCulled=false;m.renderOrder=7.5;m.count=0;scene.add(m);return m});
 const busKind=n=>({Lianes:'L','Bus Express':'X',Locales:'C','Bus de nuit':'N'}[busFam[n]]||'S'),busHalf={L:9,X:9.4,S:6,C:4.7,N:4.7},busGlow={};for(const n in busTint)busGlow[n]=new THREE.Color(busTint[n]).lerp(new THREE.Color('#fff'),.12);
 const busShown=()=>picked.size>0&&live()&&!solo&&!trip?.legs?.length;
 // A GPS fix is 10 to 40 s old when it arrives: the bus is moved ahead along its own route, at its recent speed, to where it should be now
@@ -618,9 +621,10 @@ const stTop=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshB
 const bars=stations.map(t=>{const r=routes.filter(q=>q.stops.includes(t.id)),q=point(r[0],r[0].at[r[0].stops.indexOf(t.id)]);return{x:q.x,y:q.y,nx:q.nx,ny:q.ny,h:q.h,lo:Math.min(...r.map(v=>v.slot)),hi:Math.max(...r.map(v=>v.slot))}});
 /* ---------- labels ---------- */
 let boxes=[];
-const label=(txt,x,y,o={})=>{const{size=14,w=600,col='#16242c',it='',force}=o;g.font=`${it} ${w} ${size}px Montserrat,"Segoe UI",sans-serif`;const tw=g.measureText(txt).width;x=x-tw/2;const b=[x-5,y-size,x+tw+5,y+6];
+const DARK={'#16242c':'#f3f8fb','#566771':'#b3c5d3','#0a5f86':'#86cdf2','#3d5a69c0':'#c3d3dfd0','#e1007f':'#ff8ac8'};
+const label=(txt,x,y,o={})=>{const{size=14,w=600,col:c0='#16242c',it='',force}=o,col=night?DARK[c0]||c0:c0;g.font=`${it} ${w} ${size}px Montserrat,"Segoe UI",sans-serif`;const tw=g.measureText(txt).width;x=x-tw/2;const b=[x-5,y-size,x+tw+5,y+6];
   if(!force&&(b[0]<2||b[2]>VW-(wide()?4:62)||b[1]<(wide()?4:72)||(wide()&&b[0]<440&&(b[3]>VH-sheetH-20||b[1]<72))||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])))return;
-  boxes.push(b);g.lineWidth=4.5;g.lineJoin='round';g.strokeStyle='#ffffffe6';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y)};
+  boxes.push(b);g.lineWidth=4.5;g.lineJoin='round';g.strokeStyle=night?'#0b1424e0':'#ffffffe6';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y)};
 const TOWNS=[['BORDEAUX',-.590,44.8420],['MÉRIGNAC',-.662,44.8395],['PESSAC',-.641,44.8085],['TALENCE',-.603,44.8125],['BÈGLES',-.541,44.8030],['CENON',-.522,44.8600],['LORMONT',-.531,44.8765],['FLOIRAC',-.522,44.8375],['BRUGES',-.606,44.8900],['LE BOUSCAT',-.612,44.8615],['EYSINES',-.648,44.8900],['BLANQUEFORT',-.632,44.9100],['VILLENAVE-D’ORNON',-.557,44.7800],['SAINT-MÉDARD-EN-JALLES',-.717,44.8965],['LE HAILLAN',-.677,44.8720],['LE TAILLAN-MÉDOC',-.668,44.9040],['PAREMPUYRE',-.604,44.9490],['BASSENS',-.517,44.9020],['CARBON-BLANC',-.502,44.8955],['AMBARÈS-ET-LAGRAVE',-.485,44.9250],['ARTIGUES',-.489,44.8600],['BOULIAC',-.503,44.8160],['GRADIGNAN',-.614,44.7725],['MARTIGNAS-SUR-JALLE',-.775,44.8405],['SAINT-AUBIN-DE-MÉDOC',-.725,44.9110]],
  AREAS=[['CHARTRONS',-.5735,44.8560],['LA BASTIDE',-.5535,44.8435],['MÉRIADECK',-.5865,44.8395],['SAINT-PIERRE',-.5720,44.8398],['SAINT-MICHEL',-.5665,44.8330],['BACALAN',-.5530,44.8690],['BASSINS À FLOT',-.5585,44.8645],['EURATLANTIQUE',-.5480,44.8245],['NANSOUTY',-.5700,44.8215],['SAINT-SEURIN',-.5870,44.8455],['LA VICTOIRE',-.5770,44.8295]];
 const hub=s=>s.lines.size>2||s.svcs.some(([v,i])=>i===0);
@@ -831,6 +835,20 @@ const frame=ms=>{const dt=Math.min(.1,(ms-prevT)/1000||0);slow=slow*.97+(dt>.034
   else if(follow){const run=fresh(sel?.run);if(run&&T<=run.a.at(-1)+20){const s=run.s,d=spot(run).d,q=point(s.r,d),v=s.dir?-1:1,a=point(s.r,clamp(d-v*40,0,s.r.len.at(-1))),z=point(s.r,clamp(d+v*150,0,s.r.len.at(-1)));want.x=q.x;want.y=q.y;if(chase&&Math.hypot(z.x-a.x,z.y-a.y)>30){const b=Math.atan2(z.x-a.x,z.y-a.y);want.b=cam.b+Math.atan2(Math.sin(b-cam.b),Math.cos(b-cam.b))*Math.min(1,dt*2.2)*4}}}
   const k=calm?1:1-Math.exp(-dt*6);for(const i of['x','y','s','b','t'])cam[i]=lerp(cam[i],want[i],k);CX=lerp(CX,goal[0],k);CY=lerp(CY,goal[1],k);
   $('needle').style.transform=`rotate(${-cam.b}rad)`;draw();if(ms-tick>400){tick=ms;render()}requestAnimationFrame(frame)};
+/* ---------- day and night ---------- */
+// night falls at the real sunset in Bordeaux (and follows the clock of the simulation when it runs fast)
+const sunTimes=()=>{const d=new Date(),n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),B=TAU*(n-81)/365,dec=.4093*Math.sin(TAU*(284+n)/365),eq=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),la=44.84*Math.PI/180,h=Math.acos(clamp((Math.sin(-.0145)-Math.sin(la)*Math.sin(dec))/(Math.cos(la)*Math.cos(dec)),-1,1))*12/Math.PI*3600;
+  const noonUTC=43200+.572*240-eq*60,noon=noonUTC+((realT()%86400)-(Date.now()/1000+skew)%86400);return[noon-h,noon+h].map(x=>(x+172800)%86400)};
+const dark=()=>{const[a,b]=sunTimes(),t=T%86400;return t<a||t>b};
+let theme='auto';try{theme=localStorage.getItem('theme')||'auto'}catch(e){}
+const setNight=v=>{night=v;nightU.value=v?1:0;document.documentElement.classList.toggle('night',v);$('moon').setAttribute('aria-pressed',v);const sky=v?'#0b1424':NIGHT;scene.background.set(sky);scene.fog.color.set(sky);waterU.fogC.value.set(sky);
+  hemi.color.set(v?'#7f9ee6':'#ffffff');hemi.groundColor.set(v?'#1a2440':'#bccdd6');hemi.intensity=v?.62:2.15;sun.color.set(v?'#9db8ff':'#fff6ea');sun.intensity=v?.42:2.3;
+  soils.forEach(([m,d,n])=>m.color.set(v?n:d));treeMat.color.set(v?'#8fc0a0':'#d6ecc4');busGlass.color.set(v?'#ffe3a0':'#16242c');ribs.forEach(m=>{if(m.bed)m.material.uniforms.col.value.set(v?'#24506e':'#0c3f58')});stBase.material.color.set(v?'#050b16':'#0c3f58');WHITE.set(v?'#ffe08a':'#ffc51f');
+  marks.forEach(m=>m.mesh?.material.emissive?.set(v?'#5a4020':'#000000'));let t=document.querySelector('meta[name=theme-color]');if(!t){t=document.createElement('meta');t.name='theme-color';document.head.append(t)}t.content=sky};
+const duskCheck=()=>{const v=theme==='auto'?dark():theme==='nuit';if(v!==night)setNight(v)};
+$('moon').onclick=()=>{const v=!night;theme=v===dark()?'auto':v?'nuit':'jour';try{localStorage.setItem('theme',theme)}catch(e){}setNight(v)};
+duskCheck();setInterval(duskCheck,2000);
+
 addEventListener('resize',resize);resize();[CX,CY]=goal;home();Object.assign(cam,want);if(!calm){cam.s*=.3;cam.t=.6;cam.b=0}chips();speeds();setCam();gl.shadowMap.needsUpdate=true;draw();render();layout();[CX,CY]=goal;loadCity().then(loadMetro).catch(e=>console.warn('Bâtiments générés, batiments.bin absent :',e.message));listen();requestAnimationFrame(frame);
 }
 </script>
